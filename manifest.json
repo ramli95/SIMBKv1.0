@@ -1,0 +1,17 @@
+{
+  "name": "Sistem Informasi Manajemen Layanan Bimbingan Konseling Terpadu",
+  "short_name": "SIMBK",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0056b3",
+  "description": "Layanan Bimbingan Konseling Terpadu",
+  "icons": [
+    {
+      "src": "https://i.ibb.co.com/21WkjW38/Icon-SIMKA.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

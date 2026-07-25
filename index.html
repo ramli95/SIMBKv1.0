@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SIMBK</title>
+    <meta name="theme-color" content="#0056b3">
+    
+    <!-- Memanggil file konfigurasi PWA -->
+    <link rel="manifest" href="manifest.json">
+    
+    <style>
+        body, html { 
+            margin: 0; 
+            padding: 0; 
+            height: 100%; 
+            overflow: hidden; 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f4f6f9;
+        }
+
+        /* Tampilan Layar Instalasi */
+        #install-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        #install-screen img {
+            width: 120px;
+            height: 120px;
+            border-radius: 24px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            margin-bottom: 24px;
+        }
+        #install-screen h1 {
+            color: #1a1a1a;
+            font-size: 24px;
+            margin: 0 0 10px 0;
+        }
+        #install-screen p {
+            color: #555;
+            font-size: 16px;
+            line-height: 1.5;
+            max-width: 300px;
+            margin-bottom: 30px;
+        }
+        #install-btn {
+            display: none; 
+            background-color: #0056b3;
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            font-size: 16px;
+            border-radius: 50px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 86, 179, 0.3);
+        }
+        #ios-instructions {
+            display: none;
+            font-size: 14px;
+            color: #666;
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 12px;
+            max-width: 300px;
+        }
+
+        /* Tampilan Layar Loading */
+        #loading-screen {
+            display: none; /* Disembunyikan secara default */
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background-color: #f4f6f9;
+        }
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #e0e0e0;
+            border-top-color: #0056b3;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 16px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        #loading-screen p {
+            color: #555;
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        /* Iframe Aplikasi (Disembunyikan saat di browser & loading) */
+        #app-frame { 
+            display: none; 
+            width: 100%; 
+            height: 100%; 
+            border: none; 
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Layar Ajakan Instal (Tampil di Browser Biasa) -->
+    <div id="install-screen">
+        <img src="https://i.ibb.co.com/21WkjW38/Icon-SIMKA.png" alt="Logo SIMBK">
+        <h1>SIMBK</h1>
+        <p>Aplikasi ini didesain khusus untuk smartphone. Silakan instal terlebih dahulu ke layar utama Anda.</p>
+        
+        <button id="install-btn">Instal Aplikasi</button>
+        
+        <div id="ios-instructions">
+            <b>Pengguna iOS:</b><br>Ketuk ikon <b>Share</b> (kotak dengan panah ke atas) di bawah, lalu pilih <b>"Add to Home Screen"</b>.
+        </div>
+    </div>
+
+    <!-- Layar Loading (Tampil saat Iframe sedang memuat) -->
+    <div id="loading-screen">
+        <div class="spinner"></div>
+        <p>Memuat SIMBK...</p>
+    </div>
+
+    <!-- Frame Sistem (Tampil setelah diinstal dan selesai loading) -->
+    <iframe id="app-frame" allow="camera; microphone; geolocation"></iframe>
+    
+    <script>
+        // 1. Daftarkan Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js');
+            });
+        }
+
+        // 2. Deteksi apakah sedang dibuka dari hasil Instalan (Standalone Mode)
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        const installScreen = document.getElementById('install-screen');
+        const loadingScreen = document.getElementById('loading-screen');
+        const appFrame = document.getElementById('app-frame');
+
+        if (isStandalone) {
+            // JIKA SUDAH DIINSTAL: Sembunyikan layar instal, tampilkan layar loading
+            installScreen.style.display = 'none';
+            loadingScreen.style.display = 'flex';
+
+            // Event listener: Saat iframe GAS selesai dimuat, sembunyikan loading, tampilkan iframe
+            appFrame.onload = function() {
+                loadingScreen.style.display = 'none';
+                appFrame.style.display = 'block';
+            };
+
+            // Masukkan link GAS agar mulai dimuat
+            appFrame.src = "https://script.google.com/a/macros/guru.sma.belajar.id/s/AKfycbyCBJUMJv8MQkf5AYsRrD4ObUNF_6MqYsOblVTLP5S-clx0yeGHc2Y6_6kDPfMivd55/exec";
+            
+        } else {
+            // JIKA DIBUKA DI BROWSER: Cek apakah perangkat iOS atau Android
+            const isIos = /iphone|ipad|ipod/.test(window.navigator.userAgent.toLowerCase());
+            
+            if (isIos) {
+                document.getElementById('ios-instructions').style.display = 'block';
+            } else {
+                let deferredPrompt;
+                const installBtn = document.getElementById('install-btn');
+
+                window.addEventListener('beforeinstallprompt', (e) => {
+                    e.preventDefault();
+                    deferredPrompt = e;
+                    installBtn.style.display = 'block'; 
+                });
+
+                installBtn.addEventListener('click', async () => {
+                    if (deferredPrompt) {
+                        deferredPrompt.prompt(); 
+                        const { outcome } = await deferredPrompt.userChoice;
+                        if (outcome === 'accepted') {
+                            installBtn.style.display = 'none';
+                        }
+                        deferredPrompt = null;
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html>
