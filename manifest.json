@@ -4,14 +4,21 @@
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#0056b3",
+  "theme_color": "#287a9f",
   "description": "Layanan Bimbingan Konseling Terpadu",
+  "orientation": "portrait",
   "icons": [
     {
       "src": "https://i.ibb.co.com/21WkjW38/Icon-SIMKA.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "https://i.ibb.co.com/21WkjW38/Icon-SIMKA.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
