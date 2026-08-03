@@ -1,23 +1,40 @@
-const CACHE_NAME = 'simbk-cache-v1';
+// Naikkan versi ini (v1 -> v2 -> v3, dst) SETIAP KALI Anda update index.html/manifest.json
+// agar pengguna yang sudah instal PWA menerima versi terbaru.
+const CACHE_NAME = 'simbk-cache-v2';
 const urlsToCache = [
   './index.html',
   './manifest.json'
 ];
 
 self.addEventListener('install', event => {
+  self.skipWaiting(); // langsung aktif tanpa menunggu tab lama tertutup
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => {
-        return cache.addAll(urlsToCache);
-      })
+    caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache))
   );
 });
 
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(
+        keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
+      )
+    ).then(() => self.clients.claim())
+  );
+});
+
+// Network-first: selalu coba ambil versi terbaru dari internet dahulu.
+// Kalau gagal (offline), baru pakai salinan dari cache.
 self.addEventListener('fetch', event => {
   event.respondWith(
-    caches.match(event.request)
+    fetch(event.request)
       .then(response => {
-        return response || fetch(event.request);
+        const responseClone = response.clone();
+        caches.open(CACHE_NAME).then(cache => {
+          cache.put(event.request, responseClone);
+        });
+        return response;
       })
+      .catch(() => caches.match(event.request))
   );
 });
