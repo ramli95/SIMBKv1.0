@@ -5,55 +5,83 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>SIMBK</title>
     <meta name="theme-color" content="#287a9f">
-    
-    <!-- Memanggil file konfigurasi PWA -->
+
     <link rel="manifest" href="manifest.json">
-    
+
     <style>
-        body, html { 
-            margin: 0; 
-            padding: 0; 
-            height: 100%; 
-            overflow: hidden; 
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             background-color: #f4f6f9;
         }
 
-        /* --- 1. Tampilan Layar Instalasi --- */
+        /* --- 1. Layar Instalasi --- */
         #install-screen {
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-start;
             height: 100vh;
             text-align: center;
-            padding: 20px;
+            padding: 24px 20px 20px;
             box-sizing: border-box;
-            /* Latar belakang instalasi juga dibuat senada */
             background: linear-gradient(135deg, #287a9f 0%, #9ba16c 100%);
+            overflow-y: auto;
         }
-        #install-screen img {
-            width: 120px;
-            height: 120px;
-            border-radius: 24px;
+        #install-screen img.logo {
+            width: 100px;
+            height: 100px;
+            border-radius: 22px;
             box-shadow: 0 8px 16px rgba(0,0,0,0.2);
-            margin-bottom: 24px;
+            margin-bottom: 16px;
+            flex-shrink: 0;
         }
         #install-screen h1 {
             color: #ffffff;
-            font-size: 28px;
-            margin: 0 0 10px 0;
+            font-size: 24px;
+            margin: 0 0 6px 0;
             text-shadow: 1px 1px 3px rgba(0,0,0,0.3);
         }
-        #install-screen p {
-            color: #f0f0f0;
-            font-size: 16px;
-            line-height: 1.5;
-            max-width: 300px;
-            margin-bottom: 30px;
+        #install-screen .subtitle {
+            color: #eaf2f6;
+            font-size: 14px;
+            margin: 0 0 20px 0;
         }
+
+        /* Kartu peringatan in-app browser */
+        #inapp-warning {
+            display: none;
+            background: #fff3cd;
+            border: 1px solid #ffe08a;
+            color: #6b4e00;
+            padding: 16px;
+            border-radius: 12px;
+            max-width: 340px;
+            font-size: 14px;
+            line-height: 1.5;
+            margin-bottom: 16px;
+            box-sizing: border-box;
+        }
+        #inapp-warning b { display: block; margin-bottom: 6px; font-size: 15px; }
+        #open-browser-btn {
+            margin-top: 10px;
+            background-color: #287a9f;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            font-size: 14px;
+            border-radius: 50px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        /* Tombol instal otomatis (Chromium) */
         #install-btn {
-            display: none; 
+            display: none;
             background-color: #ffffff;
             color: #287a9f;
             border: none;
@@ -63,28 +91,65 @@
             font-weight: bold;
             cursor: pointer;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-        }
-        #ios-instructions {
-            display: none;
-            font-size: 14px;
-            color: #333;
-            background: rgba(255, 255, 255, 0.9);
-            padding: 15px;
-            border-radius: 12px;
-            max-width: 300px;
+            margin-bottom: 14px;
+            flex-shrink: 0;
         }
 
-        /* --- 2. Tampilan Layar Loading BERAnimasi Ikon --- */
+        /* Kartu instruksi manual, generik untuk semua browser lain */
+        .manual-instructions {
+            display: none;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 18px;
+            border-radius: 14px;
+            max-width: 340px;
+            box-sizing: border-box;
+            text-align: left;
+            color: #2c2c2c;
+        }
+        .manual-instructions .browser-tag {
+            display: inline-block;
+            background: #287a9f;
+            color: #fff;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 3px 10px;
+            border-radius: 20px;
+            margin-bottom: 12px;
+        }
+        .manual-instructions ol {
+            margin: 0;
+            padding-left: 20px;
+        }
+        .manual-instructions li {
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 8px;
+        }
+        .manual-instructions .icon-inline {
+            display: inline-block;
+            font-size: 15px;
+            padding: 1px 6px;
+            background: #eef3f6;
+            border-radius: 5px;
+            margin: 0 2px;
+        }
+        .retry-note {
+            display: block;
+            margin-top: 14px;
+            font-size: 12px;
+            color: #666;
+            text-align: center;
+        }
+
+        /* --- 2. Layar Loading --- */
         #loading-screen {
-            display: none; 
+            display: none;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             height: 100vh;
-            /* Background gradasi senada dengan ikon SIMBK */
             background: linear-gradient(135deg, #287a9f 0%, #9ba16c 100%);
         }
-
         .loading-container {
             position: relative;
             width: 100px;
@@ -94,81 +159,84 @@
             align-items: center;
             justify-content: center;
         }
-
-        /* Ikon SIMBK yang berdenyut */
         .loading-logo-animated {
             width: 90px;
             height: 90px;
-            border-radius: 20px; 
+            border-radius: 20px;
             box-shadow: 0 4px 15px rgba(0,0,0,0.2);
-            /* Memanggil animasi denyut */
             animation: pulse-logo 1.5s infinite ease-in-out;
         }
-
-        /* Definisi Animasi Berdenyut (Pulse) dengan cahaya putih */
         @keyframes pulse-logo {
-            0% {
-                transform: scale(0.95);
-                opacity: 0.9;
-                box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.5);
-            }
-            50% {
-                transform: scale(1.05);
-                opacity: 1;
-                box-shadow: 0 0 0 20px rgba(255, 255, 255, 0);
-            }
-            100% {
-                transform: scale(0.95);
-                opacity: 0.9;
-                box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
-            }
+            0% { transform: scale(0.95); opacity: 0.9; box-shadow: 0 0 0 0 rgba(255,255,255,0.5); }
+            50% { transform: scale(1.05); opacity: 1; box-shadow: 0 0 0 20px rgba(255,255,255,0); }
+            100% { transform: scale(0.95); opacity: 0.9; box-shadow: 0 0 0 0 rgba(255,255,255,0); }
         }
-
         #loading-screen p {
-            color: #ffffff; /* Warna teks diubah jadi putih */
+            color: #ffffff;
             font-size: 18px;
             font-weight: bold;
             margin: 0;
             letter-spacing: 1px;
-            text-shadow: 1px 1px 3px rgba(0,0,0,0.3); /* Bayangan teks agar terbaca jelas */
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+        }
+        #loading-screen .loading-sub {
+            color: #eaf2f6;
+            font-size: 13px;
+            font-weight: normal;
+            margin-top: 10px;
+            max-width: 260px;
+            text-align: center;
+            letter-spacing: normal;
         }
 
         /* --- 3. Iframe Aplikasi --- */
-        #app-frame { 
-            display: none; 
-            width: 100%; 
-            height: 100%; 
-            border: none; 
+        #app-frame {
+            display: none;
+            width: 100%;
+            height: 100%;
+            border: none;
             background-color: #ffffff;
         }
     </style>
 </head>
 <body>
 
-    <!-- Layar Ajakan Instal (Tampil di Browser Biasa) -->
+    <!-- Layar Ajakan Instal -->
     <div id="install-screen">
-        <img src="https://i.ibb.co.com/21WkjW38/Icon-SIMKA.png" alt="Logo SIMBK">
+        <img class="logo" src="https://i.ibb.co.com/21WkjW38/Icon-SIMKA.png" alt="Logo SIMBK">
         <h1>SIMBK</h1>
-        <p>Aplikasi ini didesain khusus untuk smartphone. Silakan instal terlebih dahulu ke layar utama Anda.</p>
-        
+        <p class="subtitle">Aplikasi Bimbingan Konseling &mdash; instal ke layar utama untuk pengalaman terbaik.</p>
+
+        <!-- Muncul kalau dibuka dari WhatsApp/Instagram/dll -->
+        <div id="inapp-warning">
+            <b>⚠️ Buka di Browser Dulu</b>
+            Aplikasi tidak bisa diinstal langsung dari sini. Ketuk tombol di bawah, lalu pilih Chrome/Safari/browser lain.
+            <button id="open-browser-btn">Buka di Browser</button>
+        </div>
+
+        <!-- Tombol otomatis: hanya muncul di Chrome/Edge/Samsung Internet Android -->
         <button id="install-btn">Instal Aplikasi</button>
-        
-        <div id="ios-instructions">
-            <b>Pengguna iOS:</b><br>Ketuk ikon <b>Share</b> (kotak dengan panah ke atas) di bawah, lalu pilih <b>"Add to Home Screen"</b>.
+
+        <!-- Instruksi manual, isinya diganti oleh JS sesuai browser -->
+        <div class="manual-instructions" id="manual-instructions">
+            <span class="browser-tag" id="browser-tag">Panduan Instalasi</span>
+            <ol id="manual-steps"></ol>
+            <span class="retry-note" id="retry-note"></span>
         </div>
     </div>
 
-    <!-- Layar Loading BERAnimasi Ikon (Tampil saat Iframe sedang memuat) -->
+    <!-- Layar Loading -->
     <div id="loading-screen">
         <div class="loading-container">
             <img src="https://i.ibb.co.com/21WkjW38/Icon-SIMKA.png" alt="Loading SIMBK" class="loading-logo-animated">
         </div>
         <p>Memuat SIMBK...</p>
+        <p class="loading-sub" id="loading-sub"></p>
     </div>
 
-    <!-- Frame Sistem (Tampil setelah diinstal dan selesai loading) -->
-    <iframe id="app-frame" allow="camera; microphone; geolocation"></iframe>
-    
+    <!-- Frame Sistem -->
+    <iframe id="app-frame" allow="geolocation"></iframe>
+
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
@@ -176,49 +244,160 @@
             });
         }
 
+        const GAS_URL = "https://script.google.com/a/macros/guru.sma.belajar.id/s/AKfycbyCBJUMJv8MQkf5AYsRrD4ObUNF_6MqYsOblVTLP5S-clx0yeGHc2Y6_6kDPfMivd55/exec";
+
+        const ua = navigator.userAgent.toLowerCase();
         const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
         const installScreen = document.getElementById('install-screen');
         const loadingScreen = document.getElementById('loading-screen');
         const appFrame = document.getElementById('app-frame');
+        const loadingSub = document.getElementById('loading-sub');
 
+        // ---------- MODE STANDALONE: sudah terinstal, langsung buka app ----------
         if (isStandalone) {
             installScreen.style.display = 'none';
             loadingScreen.style.display = 'flex';
 
+            let loaded = false;
             appFrame.onload = function() {
+                loaded = true;
                 setTimeout(() => {
                     loadingScreen.style.display = 'none';
                     appFrame.style.display = 'block';
-                }, 400); 
+                }, 400);
             };
 
-            appFrame.src = "https://script.google.com/a/macros/guru.sma.belajar.id/s/AKfycbyCBJUMJv8MQkf5AYsRrD4ObUNF_6MqYsOblVTLP5S-clx0yeGHc2Y6_6kDPfMivd55/exec";
-            
+            appFrame.src = GAS_URL;
+
+            // Fallback kalau iframe gagal load (offline / GAS down / diblokir X-Frame-Options)
+            setTimeout(() => {
+                if (!loaded) {
+                    loadingSub.innerHTML =
+                        'Memuat lebih lama dari biasanya.<br>Periksa koneksi internet Anda, atau hubungi admin jika berlanjut.';
+                }
+            }, 8000);
+
         } else {
-            const isIos = /iphone|ipad|ipod/.test(window.navigator.userAgent.toLowerCase());
-            
-            if (isIos) {
-                document.getElementById('ios-instructions').style.display = 'block';
-            } else {
+            // ---------- MODE BROWSER: belum terinstal ----------
+
+            // 1. Deteksi in-app browser (WhatsApp, Instagram, Facebook, Line, TikTok, Messenger)
+            const isInApp = /(fban|fbav|instagram|line\/|micromessenger|whatsapp|tiktok)/.test(ua);
+
+            // 2. Deteksi platform
+            const isIos = /iphone|ipad|ipod/.test(ua) && !window.MSStream;
+            const isAndroid = /android/.test(ua);
+
+            // 3. Deteksi browser (di luar in-app)
+            const isSafari = /safari/.test(ua) && !/crios|fxios|edgios|chrome|android/.test(ua);
+            const isChromeLike = /chrome|crios/.test(ua) && !/edg|opr|samsungbrowser/.test(ua);
+            const isFirefox = /firefox|fxios/.test(ua);
+            const isOpera = /opr\//.test(ua);
+            const isSamsung = /samsungbrowser/.test(ua);
+            const isEdge = /edg\//.test(ua);
+
+            const manualInstructions = document.getElementById('manual-instructions');
+            const manualSteps = document.getElementById('manual-steps');
+            const browserTag = document.getElementById('browser-tag');
+            const retryNote = document.getElementById('retry-note');
+            const installBtn = document.getElementById('install-btn');
+            const inappWarning = document.getElementById('inapp-warning');
+
+            function showManual(tag, steps, note) {
+                browserTag.textContent = tag;
+                manualSteps.innerHTML = steps.map(s => '<li>' + s + '</li>').join('');
+                retryNote.textContent = note || '';
+                manualInstructions.style.display = 'block';
+            }
+
+            if (isInApp) {
+                // Prioritas tertinggi: in-app browser tidak bisa instal PWA sama sekali
+                inappWarning.style.display = 'block';
+                document.getElementById('open-browser-btn').addEventListener('click', () => {
+                    if (isAndroid) {
+                        const target = location.href.replace(/^https?:\/\//, '');
+                        window.location.href = 'intent://' + target + '#Intent;scheme=https;package=com.android.chrome;end';
+                    } else {
+                        window.open(location.href, '_blank');
+                    }
+                });
+
+            } else if (isIos && (isSafari || !isChromeLike)) {
+                // iOS: hanya Safari yang bisa "Add to Home Screen"
+                if (isSafari) {
+                    showManual('Safari (iOS)', [
+                        'Ketuk ikon <span class="icon-inline">Share ⬆️</span> di bagian bawah layar.',
+                        'Gulir ke bawah, pilih <b>"Add to Home Screen"</b> / <b>"Tambah ke Layar Utama"</b>.',
+                        'Ketuk <b>"Add"</b> di pojok kanan atas.'
+                    ], 'Setelah itu, buka SIMBK dari ikon di layar utama, bukan dari Safari.');
+                } else {
+                    showManual('Browser iOS Non-Safari', [
+                        'Instal PWA di iOS hanya bisa lewat <b>Safari</b>.',
+                        'Salin link halaman ini, lalu buka di aplikasi Safari.',
+                        'Ketuk ikon <span class="icon-inline">Share ⬆️</span>, lalu pilih <b>"Add to Home Screen"</b>.'
+                    ]);
+                }
+
+            } else if (isAndroid && (isChromeLike || isEdge || isSamsung)) {
+                // Chromium Android: tombol otomatis sebagai jalur cepat
                 let deferredPrompt;
-                const installBtn = document.getElementById('install-btn');
+                installBtn.style.display = 'block';
 
                 window.addEventListener('beforeinstallprompt', (e) => {
                     e.preventDefault();
                     deferredPrompt = e;
-                    installBtn.style.display = 'block'; 
                 });
 
                 installBtn.addEventListener('click', async () => {
                     if (deferredPrompt) {
-                        deferredPrompt.prompt(); 
+                        deferredPrompt.prompt();
                         const { outcome } = await deferredPrompt.userChoice;
                         if (outcome === 'accepted') {
                             installBtn.style.display = 'none';
                         }
                         deferredPrompt = null;
+                    } else {
+                        installBtn.style.display = 'none';
+                        showManual('Chrome / Android', [
+                            'Ketuk menu titik tiga <span class="icon-inline">⋮</span> di pojok kanan atas.',
+                            'Pilih <b>"Instal aplikasi"</b> atau <b>"Tambahkan ke layar Utama"</b>.',
+                            'Ketuk <b>"Instal"</b> pada konfirmasi yang muncul.'
+                        ]);
                     }
                 });
+
+                // Kalau setelah 3 detik event tidak muncul, langsung tampilkan manual juga
+                setTimeout(() => {
+                    if (!deferredPrompt) {
+                        installBtn.style.display = 'none';
+                        showManual('Chrome / Android', [
+                            'Ketuk menu titik tiga <span class="icon-inline">⋮</span> di pojok kanan atas.',
+                            'Pilih <b>"Instal aplikasi"</b> atau <b>"Tambahkan ke layar Utama"</b>.',
+                            'Ketuk <b>"Instal"</b> pada konfirmasi yang muncul.'
+                        ]);
+                    }
+                }, 3000);
+
+            } else if (isAndroid && isFirefox) {
+                showManual('Firefox (Android)', [
+                    'Ketuk menu titik tiga <span class="icon-inline">⋮</span> di pojok kanan bawah/atas.',
+                    'Pilih <b>"Instal"</b> atau <b>"Tambahkan ke layar utama"</b>.',
+                    'Jika opsi tidak muncul, versi Firefox Anda mungkin belum mendukung — coba gunakan Chrome.'
+                ]);
+
+            } else if (isAndroid && isOpera) {
+                showManual('Opera (Android)', [
+                    'Ketuk menu <span class="icon-inline">☰</span> atau ikon rumah di bilah alamat.',
+                    'Cari opsi <b>"Tambahkan ke Layar Utama"</b> atau <b>"Home screen"</b>.',
+                    'Ketuk untuk menambahkan.'
+                ]);
+
+            } else {
+                showManual('Browser Anda', [
+                    'Buka menu browser (biasanya ikon titik tiga atau garis tiga).',
+                    'Cari opsi <b>"Instal aplikasi"</b> atau <b>"Tambahkan ke Layar Utama"</b>.',
+                    'Untuk hasil terbaik, gunakan Google Chrome.'
+                ]);
             }
         }
     </script>
