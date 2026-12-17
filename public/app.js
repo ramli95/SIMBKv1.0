@@ -516,6 +516,7 @@ const MODUL = {
   'Jurnal Harian': 'layanan', 'RPL': 'layanan', 'Laporan Layanan': 'layanan',
   'Data Siswa': 'data', 'Siswa Binaan': 'data', 'Siswa Kelas': 'data', 'Kelompok Binaan': 'data', 'Kelas Diampu': 'data', 'Pengurus Kelas': 'data',
   'Rombel & Penugasan': 'data', 'Pengguna': 'data', 'Pengaturan Sekolah': 'data',
+  'Asesmen': 'asesmen', 'Asesmen & Token': 'asesmen', 'Profil Asesmen': 'asesmen', 'Potensi Saya': 'asesmen', 'Potensi Anak': 'asesmen', 'Potensi': 'asesmen',
   'Presensi Anak': 'presensi', 'Presensi Binaan': 'presensi', 'Profil': 'profil'
 };
 

@@ -540,3 +540,41 @@ button.kartu-kasus:active { transform: scale(.995); }
 .cip-akun.peringatan { color: #9A5B00; border-color: #F0C77A; }
 .kisi-kelas.peran { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); max-height: none; }
 .pratinjau-logo { max-height: 56px; max-width: 120px; object-fit: contain; align-self: flex-start; background: #fff; border-radius: 8px; padding: 4px; border: 1px solid var(--garis); }
+
+/* ══════════ Modul asesmen ══════════ */
+.tombol-utama.kecil { height: 40px; font-size: 13px; padding: 0 14px; border-radius: 12px; box-shadow: 0 3px 0 var(--biru-tua); }
+.baris-instrumen { border-left: 4px solid var(--warna); }
+.input-token { height: 64px; border-radius: 16px; border: 2px solid var(--garis); background: var(--surface-2); text-align: center; font-size: 28px; font-weight: 800; letter-spacing: .35em; text-transform: uppercase; color: var(--ink); font-family: ui-monospace, monospace; }
+.input-token:focus { border-color: var(--biru); outline: none; }
+.daftar-soal { list-style: none; margin: 0; padding: 0 0 90px; display: flex; flex-direction: column; gap: 10px; }
+.soal { background: var(--surface); border: 1px solid var(--garis); border-radius: 18px; padding: 14px; }
+.soal p { margin: 0 0 10px; font-size: 14.5px; line-height: 1.5; }
+.opsi-soal { display: flex; flex-direction: column; gap: 6px; }
+.opsi-soal button { display: flex; align-items: flex-start; gap: 10px; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--garis); background: var(--surface-2); color: var(--ink); font-size: 13.5px; line-height: 1.45; }
+.opsi-soal button b { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 1.5px solid var(--garis); flex: 0 0 auto; font-size: 12px; }
+.opsi-soal button[aria-pressed="true"] { border-color: var(--biru); background: #E3F0FC; color: #0C447C; }
+.opsi-soal button[aria-pressed="true"] b { background: var(--biru); color: #fff; border-color: var(--biru); }
+@media (prefers-color-scheme: dark) { .opsi-soal button[aria-pressed="true"] { background: #1F3556; color: #CFE3FA; } }
+.opsi-soal.likert { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.opsi-soal.likert button { align-items: center; font-size: 12.5px; }
+.centang-soal label { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 1.5; }
+.centang-soal input { width: 22px; height: 22px; margin-top: 1px; accent-color: var(--biru); flex: 0 0 auto; }
+.kartu-hasil { border-top: 4px solid var(--warna); }
+.kepala-hasil { display: flex; gap: 12px; align-items: center; }
+.kepala-hasil .tx { flex: 1; min-width: 0; } .kepala-hasil b { display: block; font-size: 16px; } .kepala-hasil small { color: var(--muted); font-size: 12px; }
+.ik-hasil { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--warna); color: #fff; flex: 0 0 auto; }
+.ik-hasil svg.ik { width: 20px; height: 20px; }
+.batang-skor { display: grid; grid-template-columns: minmax(84px, 34%) 1fr auto; gap: 8px; align-items: center; font-size: 12.5px; font-weight: 600; padding: 3px 0; }
+.batang-skor .rel, .dikotomi .rel { height: 10px; border-radius: 6px; background: var(--surface-2); overflow: hidden; display: block; }
+.batang-skor i { display: block; height: 100%; border-radius: 6px; }
+.batang-skor.dominan span:first-child { font-weight: 800; color: var(--ink); }
+.batang-skor b { min-width: 44px; text-align: right; }
+.tipe-kode { font-size: 34px; font-weight: 800; letter-spacing: .12em; color: var(--warna); text-align: center; }
+.dikotomi { display: grid; grid-template-columns: 46px 1fr 46px; gap: 8px; align-items: center; font-size: 12.5px; color: var(--muted); }
+.dikotomi b:last-child { text-align: right; } .dikotomi b.menang { color: var(--ink); }
+.dikotomi i { display: block; height: 100%; background: var(--warna); }
+.interpretasi { margin: 6px 0 0; font-weight: 700; font-size: 14px; line-height: 1.5; }
+.narasi-potensi { border-top: 1px dashed var(--garis); padding-top: 8px; }
+.narasi-potensi h4 { margin: 4px 0; font-size: 14px; }
+.kode-token { font-family: ui-monospace, monospace; letter-spacing: .2em; font-size: 18px; }
+.ceklis { color: #1B7F45; font-weight: 800; } .kosong-sel { color: var(--faint); }

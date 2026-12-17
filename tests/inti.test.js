@@ -611,3 +611,51 @@ test('data: siswa sesuai cakupan, ubah & mutasi, pengurus kelas, kelas & penugas
   assert.equal(pb.json.kolom.find((k) => k.key === 'nama_dinas').value, 'DINAS PENDIDIKAN');
   assert.equal(pb.json.kolom.find((k) => k.key === 'semester_aktif').value, 'Genap');
 });
+
+test('asesmen: token kelas, siswa mengisi sekali per semester, skor sama mesin lama, cakupan staf, potensi orang tua', async () => {
+  const d = dataDasar();
+  d.asesmen_hasil = []; d.token_akses = []; d.token_pemakaian = []; d.asesmen_gaya_belajar = [];
+  d.kelas.push({ kelas_id: 'K2', nama_kelas: 'IX-1', guru_bk_user_id: 'USR-X' });
+  d.siswa.push({ siswa_id: 'SIS-3', nisn: '0000000003', nama: 'Cici', tgl_lahir: '2011-01-01', status: 'aktif', kelas_id: 'K2' });
+  const t = buatTiruan(d); _setKlien(t);
+  const login = async (body) => (await jalankan(rute('masuk'), { method: 'POST', body })).cookie.split(';')[0];
+  const cKoor = await login({ jalur: 'internal', id: 'ramli', sandi: 'Sandi123' });
+  const cBk = (await jalankan(rute('ganti-peran'), { method: 'POST', cookie: cKoor, body: { peran: 'guru_bk' } })).cookie.split(';')[0];
+  const cSiswa = await login({ jalur: 'siswa', id: '0123456789', sandi: '15/11/2012' });
+  const cOrtu = await login({ jalur: 'ortu', id: '7371000000000001', sandi: '01/02/1980' });
+
+  // Guru BK hanya untuk kelas binaan.
+  assert.equal((await jalankan(rute('token-buat'), { method: 'POST', cookie: cBk, body: { instrumen: 'A-02', target: 'kelas', kelas_ids: ['K2'] } })).status, 403);
+  const tk = await jalankan(rute('token-buat'), { method: 'POST', cookie: cBk, body: { instrumen: 'A-02', target: 'kelas', kelas_ids: ['K1'] } });
+  assert.equal(tk.status, 200, JSON.stringify(tk.json));
+  assert.match(tk.json.kode_token, /^[A-HJ-NP-Z2-9]{5}$/); assert.equal(tk.json.jumlah_siswa, 2);
+
+  // Token salah instrumen ditolak; benar diterima.
+  assert.equal((await jalankan(rute('asesmen-token-cek'), { method: 'POST', cookie: cSiswa, body: { kode: tk.json.kode_token, instrumen: 'A-05' } })).status, 400);
+  assert.equal((await jalankan(rute('asesmen-token-cek'), { method: 'POST', cookie: cSiswa, body: { kode: tk.json.kode_token.toLowerCase(), instrumen: 'A-02' } })).status, 200);
+
+  const { BANK_SOAL } = await import('../lib/instrumen.js');
+  const jawab = Object.fromEntries(BANK_SOAL['A-02'].pertanyaan.map((p, i) => [p.id, ['A', 'B', 'C'][i % 3]]));
+  const kurang = { ...jawab }; delete kurang.gb1;
+  assert.equal((await jalankan(rute('asesmen-kirim'), { method: 'POST', cookie: cSiswa, body: { kode: tk.json.kode_token, instrumen: 'A-02', jawaban: kurang } })).status, 400);
+  const k = await jalankan(rute('asesmen-kirim'), { method: 'POST', cookie: cSiswa, body: { kode: tk.json.kode_token, instrumen: 'A-02', jawaban: jawab } });
+  assert.equal(k.status, 200, JSON.stringify(k.json));
+  assert.equal(t._data.asesmen_hasil.length, 1); assert.equal(t._data.asesmen_gaya_belajar.length, 1); assert.equal(t._data.token_pemakaian.length, 1);
+  assert.match(k.json.hasil.interpretasi, /^Kecenderungan paling dominan/);
+  // Tidak bisa mengisi dua kali semester ini.
+  assert.equal((await jalankan(rute('asesmen-kirim'), { method: 'POST', cookie: cSiswa, body: { kode: tk.json.kode_token, instrumen: 'A-02', jawaban: jawab } })).status, 400);
+  // Staf: kelengkapan & daftar; detail oleh orang tua (anak sendiri).
+  const kl = await jalankan(rute('asesmen-kelengkapan'), { cookie: cBk, query: { kelas_id: 'K1' } });
+  assert.equal(kl.json.siswa.find((s) => s.siswa_id === 'SIS-1').isi['A-02'], true);
+  assert.equal((await jalankan(rute('asesmen-daftar'), { cookie: cBk })).json.hasil.length, 1);
+  const hid = t._data.asesmen_hasil[0].hasil_id;
+  assert.equal((await jalankan(rute('asesmen-detail'), { cookie: cOrtu, query: { id: hid } })).status, 200);
+  const ps = await jalankan(rute('asesmen-saya'), { cookie: cOrtu });
+  assert.equal(ps.json.instrumen.find((m) => m.kode === 'A-02').hasil.hasil_id, hid);
+  // Hapus oleh BK → siswa bisa mengisi ulang.
+  assert.equal((await jalankan(rute('asesmen-hapus'), { method: 'POST', cookie: cBk, body: { id: hid } })).status, 200);
+  assert.equal(t._data.asesmen_gaya_belajar.length, 0);
+  assert.equal((await jalankan(rute('asesmen-token-cek'), { method: 'POST', cookie: cSiswa, body: { kode: tk.json.kode_token, instrumen: 'A-02' } })).status, 200);
+  // Siswa kelas lain tidak termasuk token kelas K1.
+  assert.equal((await jalankan(rute('token-daftar'), { cookie: cSiswa })).status, 403);
+});
