@@ -3,9 +3,10 @@
 let X;
 let P = null;
 let sibuk = '';
+let RL = null; // hasil cek relay (khusus koordinator)
 
 export async function buka(konteks) {
-  X = konteks; P = null; sibuk = '';
+  X = konteks; P = null; sibuk = ''; RL = null;
   gambar();
   try { P = await X.panggil('/api/profil'); } catch (e) { if (e.message !== 'SESI_HABIS') X.toast(e.message); }
   gambar();
@@ -75,6 +76,15 @@ function gambar() {
         ${baris('Nama anak', P.nama_anak)}${baris('Kelas', P.nama_kelas)}
       </section>`}
 
+      ${s.role === 'koordinator' ? `
+      <section class="kartu-kontrol">
+        <h3 class="judul-kartu">${ik('mail')}Sambungan Google sekolah</h3>
+        <p class="ket-kartu">Dipakai untuk email atur ulang kata sandi dan penyimpanan foto di Google Drive.</p>
+        ${RL && RL !== 'cek' ? (RL.tersambung
+          ? `<div class="pesan-ok">Tersambung ke ${X.esc(RL.akun_google || 'akun Google')}. Sisa kuota email hari ini: ${X.esc(String(RL.sisa_kuota_email_hari_ini ?? '-'))}.</div>`
+          : `<div class="pesan-galat">Belum tersambung: ${X.esc(RL.pesan || '')}</div>`) : ''}
+        <button class="tombol-utama" id="fRelay" ${RL === 'cek' ? 'disabled' : ''}>${RL === 'cek' ? 'Memeriksa…' : 'Cek sambungan'}</button>
+      </section>` : ''}
       <section class="kartu-kontrol aksi-akun">
         ${s.roles.length > 1 ? `<button class="pilihan" id="fPeran"><span class="bulat" style="background:#1A5FA3">${ik('tukar')}</span><b>Alih peran</b></button>` : ''}
         <button class="pilihan bahaya" id="fKeluar"><span class="bulat" style="background:#B4282D">${ik('keluar')}</span><b>Keluar</b></button>
@@ -88,6 +98,12 @@ function pasang() {
   const $ = X.$;
   $('#fKembali').addEventListener('click', X.kembali);
   $('#fKeluar').addEventListener('click', X.keluar);
+  $('#fRelay')?.addEventListener('click', async () => {
+    RL = 'cek'; gambar();
+    try { RL = await X.panggil('/api/relay-cek'); }
+    catch (err) { RL = { tersambung: false, pesan: err.message === 'SESI_HABIS' ? 'Sesi berakhir, silakan masuk lagi.' : err.message }; }
+    gambar();
+  });
   $('#fPeran')?.addEventListener('click', X.bukaAlihPeran);
   $('#fFoto')?.addEventListener('change', (e) => { const f = e.target.files?.[0]; if (f) unggahFoto(f); });
   $('#fKontak')?.addEventListener('submit', async (e) => {
