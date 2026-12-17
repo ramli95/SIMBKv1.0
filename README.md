@@ -13,7 +13,8 @@ Mengacu POP BK 2016 dan Permendikbud 111/2014.
 
 ```
 public/     Tampilan (HTML/CSS/JS tanpa framework) + PWA (manifest, service worker, ikon)
-api/        Satu pintu fungsi server Vercel (api/index.js) yang meneruskan /api/... ke lib/rute/
+api/        Rute dinamis Vercel api/[rute].js → lib/pintu.js → lib/rute/ (satu fungsi untuk semua alamat;
+            nama rute SATU segmen dengan tanda hubung, mis. /api/presensi-kelas)
 lib/        Kode server: rute/ (per modul), database, sesi, sandi, waktu WITA, peran
 public/modul/  Modul tampilan yang dimuat saat menu dibuka (mis. presensi.js)
 tests/      Pengujian (node --test) dengan database tiruan

@@ -9,9 +9,10 @@ const { hashSandi, periksaSandi, buatSalt } = await import('../lib/sandi.js');
 const { tglNormal, hariIni, namaHari, stempelDb } = await import('../lib/waktu.js');
 const { _setKlien } = await import('../lib/db.js');
 const { buatTiruan, jalankan } = await import('./tiruan-db.js');
-const pintu = (await import('../api/index.js')).default;
+const pintu = (await import('../lib/pintu.js')).default;
 /** Handler yang meneruskan ke pintu tunggal api/index.js dengan jalur tertentu. */
-const rute = (jalur) => (req, res) => { req.query = { ...(req.query || {}), jalur }; return pintu(req, res); };
+// Meniru Vercel: berkas api/[rute].js mengisi req.query.rute (satu segmen).
+const rute = (nama) => (req, res) => { req.query = { ...(req.query || {}), rute: nama }; req.url = '/api/' + nama; return pintu(req, res); };
 
 test('hash sandi identik dengan versi Apps Script (dibandingkan dengan perhitungan di database)', () => {
   // Nilai acuan dihitung langsung di Postgres dengan algoritma lama: 1000x base64(sha256(...)).
@@ -165,15 +166,15 @@ test('presensi harian: wali kelas mengisi & memperbarui; guru lain ditolak; ketu
   const login = async (body) => (await jalankan(masuk, { method: 'POST', body })).cookie.split(';')[0];
 
   const cWali = await login({ jalur: 'internal', id: 'wali', sandi: 'Sandi123' });
-  const daftarKelas = await jalankan(rute('presensi/kelas'), { cookie: cWali });
+  const daftarKelas = await jalankan(rute('presensi-kelas'), { cookie: cWali });
   assert.deepEqual(daftarKelas.json.kelas.map((k) => k.kelas_id), ['K1']);
 
-  const awal = await jalankan(rute('presensi/harian'), { cookie: cWali, query: { kelas_id: 'K1' } });
+  const awal = await jalankan(rute('presensi-harian'), { cookie: cWali, query: { kelas_id: 'K1' } });
   assert.equal(awal.status, 200, JSON.stringify(awal.json));
   assert.equal(awal.json.siswa.length, 2);
   assert.equal(awal.json.sudah_diisi, false);
 
-  const simpan = await jalankan(rute('presensi/simpan-harian'), { method: 'POST', cookie: cWali,
+  const simpan = await jalankan(rute('presensi-simpan-harian'), { method: 'POST', cookie: cWali,
     body: { kelas_id: 'K1', daftar: [{ siswa_id: 'SIS-1', status: 'Hadir' }, { siswa_id: 'SIS-2', status: 'Sakit', keterangan: 'Demam' }] } });
   assert.equal(simpan.status, 200, JSON.stringify(simpan.json));
   assert.equal(simpan.json.baru, 2);
@@ -181,36 +182,42 @@ test('presensi harian: wali kelas mengisi & memperbarui; guru lain ditolak; ketu
   assert.deepEqual(t._data.kehadiran.map((r) => r.hadir_id).sort(), ['HDR-10202', 'HDR-10203']);
   assert.equal(t._data.kehadiran.find((r) => r.siswa_id === 'SIS-2').keterangan, 'Demam');
 
-  const ulang = await jalankan(rute('presensi/simpan-harian'), { method: 'POST', cookie: cWali,
+  const ulang = await jalankan(rute('presensi-simpan-harian'), { method: 'POST', cookie: cWali,
     body: { kelas_id: 'K1', daftar: [{ siswa_id: 'SIS-1', status: 'Hadir' }, { siswa_id: 'SIS-2', status: 'Izin' }] } });
   assert.equal(ulang.json.baru, 0);
   assert.equal(ulang.json.diubah, 1);
   assert.equal(t._data.kehadiran.length, 2);
 
-  const asing = await jalankan(rute('presensi/simpan-harian'), { method: 'POST', cookie: cWali,
+  const asing = await jalankan(rute('presensi-simpan-harian'), { method: 'POST', cookie: cWali,
     body: { kelas_id: 'K1', daftar: [{ siswa_id: 'SIS-X', status: 'Hadir' }] } });
   assert.equal(asing.status, 400);
 
-  const depan = await jalankan(rute('presensi/simpan-harian'), { method: 'POST', cookie: cWali,
+  const depan = await jalankan(rute('presensi-simpan-harian'), { method: 'POST', cookie: cWali,
     body: { kelas_id: 'K1', tanggal: '2099-01-01', daftar: [{ siswa_id: 'SIS-1', status: 'Hadir' }] } });
   assert.equal(depan.status, 400);
 
   const cMapel = await login({ jalur: 'internal', id: 'mapel', sandi: 'Sandi123' });
-  const tolak = await jalankan(rute('presensi/simpan-harian'), { method: 'POST', cookie: cMapel,
+  const tolak = await jalankan(rute('presensi-simpan-harian'), { method: 'POST', cookie: cMapel,
     body: { kelas_id: 'K1', daftar: [{ siswa_id: 'SIS-1', status: 'Alpa' }] } });
   assert.equal(tolak.status, 403);
 
   // Andi adalah ketua kelas K1
   const cKetua = await login({ jalur: 'siswa', id: '0123456789', sandi: '15/11/2012' });
-  const kk = await jalankan(rute('presensi/harian'), { cookie: cKetua, query: { kelas_id: 'K1' } });
+  const kk = await jalankan(rute('presensi-harian'), { cookie: cKetua, query: { kelas_id: 'K1' } });
   assert.equal(kk.status, 200);
   assert.equal(kk.json.boleh_isi, true);
   assert.equal(kk.json.siswa.find((s) => s.siswa_id === 'SIS-2').status, 'Izin');
 
-  const rekap = await jalankan(rute('presensi/rekap-saya'), { cookie: cKetua });
+  const rekap = await jalankan(rute('presensi-rekap-saya'), { cookie: cKetua });
   assert.equal(rekap.json.rekap.total, 1);
   assert.equal(rekap.json.rekap.persen, 100);
 
   const nyasar = await jalankan(pintu, { url: '/api/tidak-ada' });
   assert.equal(nyasar.status, 404);
+  // Cadangan: tanpa req.query.jalur, rute dibaca dari URL.
+  const viaUrl = await jalankan(pintu, { url: '/api/presensi-kelas?x=1', cookie: cWali });
+  assert.equal(viaUrl.status, 200);
+  // Bentuk teks (bukan array) juga diterima.
+  const viaTeks = await jalankan(pintu, { query: { '...jalur': 'presensi-kelas' }, cookie: cWali });
+  assert.equal(viaTeks.status, 200);
 });

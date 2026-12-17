@@ -5,7 +5,7 @@
     "syd1"
   ],
   "functions": {
-    "api/index.js": {
+    "api/**/*.js": {
       "maxDuration": 20
     }
   },
@@ -39,12 +39,6 @@
           "value": "DENY"
         }
       ]
-    }
-  ],
-  "rewrites": [
-    {
-      "source": "/api/:jalur+",
-      "destination": "/api?jalur=:jalur+"
     }
   ]
 }

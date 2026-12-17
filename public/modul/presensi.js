@@ -71,7 +71,7 @@ function gambarIsi() { const el = X.$('#pIsi'); if (el) { el.innerHTML = S.tab =
 /* ══════════ Absensi harian kelas ══════════ */
 async function muatKelas() {
   try {
-    const r = await X.panggil('/api/presensi/kelas');
+    const r = await X.panggil('/api/presensi-kelas');
     S.kelas = r.kelas; S.tanggal = S.tanggal || r.hari_ini; S.hariIni = r.hari_ini;
     S.kelasId = S.kelasId || (r.kelas.find((k) => k.boleh_isi) || r.kelas[0] || {}).kelas_id || '';
     if (S.kelasId) await muatHarian(); else gambarIsi();
@@ -81,7 +81,7 @@ async function muatKelas() {
 async function muatHarian() {
   S.data = null; S.ubah = {}; S.manual = false; gambarIsi();
   try {
-    S.data = await X.panggil(`/api/presensi/harian?kelas_id=${encodeURIComponent(S.kelasId)}&tanggal=${S.tanggal}`);
+    S.data = await X.panggil(`/api/presensi-harian?kelas_id=${encodeURIComponent(S.kelasId)}&tanggal=${S.tanggal}`);
     // Belum pernah diisi: semua dianggap Hadir dulu, guru tinggal mengubah yang tidak hadir.
     if (!S.data.sudah_diisi && S.data.boleh_isi) S.data.siswa.forEach((x) => { S.ubah[x.siswa_id] = { status: 'Hadir', keterangan: '' }; });
   } catch (e) { if (e.message !== 'SESI_HABIS') X.toast(e.message); }
@@ -143,7 +143,7 @@ function isiKelas() {
 /* ══════════ Rekap pribadi (kalender) ══════════ */
 async function muatRekap() {
   S.rekap = null; gambarIsi();
-  try { S.rekap = await X.panggil(`/api/presensi/rekap-saya?bulan=${S.bulan}`); } catch (e) { if (e.message !== 'SESI_HABIS') X.toast(e.message); }
+  try { S.rekap = await X.panggil(`/api/presensi-rekap-saya?bulan=${S.bulan}`); } catch (e) { if (e.message !== 'SESI_HABIS') X.toast(e.message); }
   gambarIsi();
 }
 
@@ -233,7 +233,7 @@ async function simpan() {
   const daftar = S.data.siswa.map((x) => ({ siswa_id: x.siswa_id, status: statusKini(x), keterangan: ketKini(x) || '' })).filter((x) => x.status);
   S.sibuk = true; gambarIsi();
   try {
-    const r = await X.panggil('/api/presensi/simpan-harian', { kelas_id: S.kelasId, tanggal: S.tanggal, daftar });
+    const r = await X.panggil('/api/presensi-simpan-harian', { kelas_id: S.kelasId, tanggal: S.tanggal, daftar });
     X.toast(`${r.pesan} Presensi ${persen(r.rekap.persen)}.`);
     S.sibuk = false;
     await muatHarian();
