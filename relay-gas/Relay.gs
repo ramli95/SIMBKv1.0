@@ -4,6 +4,8 @@
  *   - aksi "email"  : kirim email HTML lewat MailApp (akun Google sekolah)
  *   - aksi "unggah" : simpan berkas (mis. foto profil) ke Google Drive
  *   - aksi "hapus"  : pindahkan berkas Drive ke tempat sampah
+ *   - aksi "ambil"  : baca gambar dari Drive (foto profil ditampilkan lewat SIMBK,
+ *                     karena akun belajar.id melarang tautan publik)
  *   - aksi "ping"   : cek relay hidup + sisa kuota email hari ini
  *
  * DISATUKAN KE PROYEK APPS SCRIPT SIMBK LAMA (cukup satu tautan):
@@ -56,6 +58,15 @@ function doPost(e) {
       // kalau gagal, berkas tetap tersimpan, hanya tautannya yang terbatas.
       try { berkas.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (err) { /* abaikan */ }
       return relayBalas_({ ok: true, id: berkas.getId() });
+    }
+
+    if (d.aksi === 'ambil') {
+      // Hanya untuk menampilkan foto di SIMBK: berkas gambar, maks ~1 MB.
+      const berkas = DriveApp.getFileById(d.id);
+      const blob = berkas.getBlob();
+      if (String(blob.getContentType()).indexOf('image/') !== 0) return relayBalas_({ ok: false, galat: 'Bukan berkas gambar.' });
+      if (berkas.getSize() > 1048576) return relayBalas_({ ok: false, galat: 'Berkas terlalu besar.' });
+      return relayBalas_({ ok: true, mime: blob.getContentType(), base64: Utilities.base64Encode(blob.getBytes()) });
     }
 
     if (d.aksi === 'hapus') {

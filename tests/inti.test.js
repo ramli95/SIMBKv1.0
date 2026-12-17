@@ -235,7 +235,7 @@ test('akun: lupa sandi via email (relay), atur ulang sekali pakai, ganti sandi, 
   globalThis.fetch = async (url, opsi) => {
     const isi = JSON.parse(opsi.body); kiriman.push(isi);
     assert.equal(isi.rahasia, 'rahasia-relay');
-    return { status: 200, json: async () => (isi.aksi === 'unggah' ? { ok: true, id: 'BERKAS123' } : { ok: true }) };
+    return { status: 200, json: async () => (isi.aksi === 'unggah' ? { ok: true, id: 'BERKAS123' } : isi.aksi === 'ambil' ? { ok: true, mime: 'image/jpeg', base64: Buffer.from('JPEGDATA').toString('base64') } : { ok: true }) };
   };
   try {
     // Akun tanpa email: jawaban sama, tidak ada email terkirim.
@@ -286,7 +286,19 @@ test('akun: lupa sandi via email (relay), atur ulang sekali pakai, ganti sandi, 
     assert.match(t._data.users[0].foto_url, /thumbnail\?id=BERKAS123/);
 
     const b = await jalankan(rute('beranda'), { cookie });
-    assert.match(b.json.foto, /BERKAS123/);
+    assert.equal(b.json.foto, '/api/foto?v=BERKAS123');
+    assert.equal(foto.json.foto, '/api/foto?v=BERKAS123');
+
+    // Foto ditampilkan lewat SIMBK (relay "ambil"), hanya foto milik sendiri.
+    const g = await jalankan(rute('foto'), { cookie, query: { v: 'BERKAS_LAIN' } });
+    assert.equal(g.status, 200);
+    assert.equal(g.header['content-type'], 'image/jpeg');
+    assert.equal(Buffer.from(g.isi).toString(), 'JPEGDATA');
+    assert.equal(kiriman.at(-1).aksi, 'ambil');
+    assert.equal(kiriman.at(-1).id, 'BERKAS123');
+    const g304 = await jalankan(rute('foto'), { cookie, header: { 'if-none-match': '"BERKAS123"' } });
+    assert.equal(g304.status, 304);
+    assert.equal((await jalankan(rute('foto'), {})).status, 401);
   } finally {
     globalThis.fetch = fetchAsli;
     delete process.env.RELAY_URL; delete process.env.RELAY_RAHASIA;

@@ -60,5 +60,7 @@ export async function jalankan(handler, { method = 'GET', body, cookie = '', hea
     end(t) { this.isi = t; this.writableEnded = true; }
   };
   await handler(req, res);
-  return { status: res.statusCode, json: JSON.parse(res.isi || '{}'), cookie: res.header['set-cookie'] || '' };
+  let json = {};
+  try { json = typeof res.isi === 'string' || res.isi === undefined ? JSON.parse(res.isi || '{}') : {}; } catch { json = {}; }
+  return { status: res.statusCode, json, isi: res.isi, header: res.header, cookie: res.header['set-cookie'] || '' };
 }
