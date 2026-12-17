@@ -60,5 +60,5 @@ npm test
 - [x] Profil: kontak, ganti kata sandi, foto profil (Drive)
 - [x] Menu samping berkelompok dengan sembunyi otomatis
 - [x] Presensi per sesi mapel (jadwal dari penugasan mengajar, isi di luar jadwal)
-- [x] Rekap presensi kelas + cetak F4 (kop, tanda tangan Kepala Sekolah & guru), rekap kelas & cetak F4
+- [x] Rekap presensi kelas + cetak F4 (kop, tanda tangan Kepala Sekolah & guru)
 - [ ] Modul lain (jurnal, laporan layanan, kasus, asesmen, presensi, dst.) — dipindahkan bertahap
