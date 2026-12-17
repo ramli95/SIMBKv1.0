@@ -472,3 +472,64 @@ test('kasus: lapor (siswa anonim & guru), antrean BK, eskalasi, kartu & konselin
   assert.equal(rk.json.total, 1); assert.equal(rk.json.per_tingkat.Sedang, 1); assert.equal(JSON.stringify(rk.json).includes('Bolos'), false);
   assert.equal((await jalankan(rute('kartu-rekap'), { cookie: cWali })).status, 403);
 });
+
+test('layanan BK: jurnal (sasaran siswa/kelas, milik sendiri, atas nama), RPL draf→final, laporan merujuk RPL, cetak', async () => {
+  const d = dataDasar();
+  const salt = 's-5';
+  d.users.push({ user_id: 'USR-5', username: 'bk2', nama: 'BK Lain', nip: '1990', password_hash: hashSandi('Sandi123', salt), salt, jalur: 'konselor', roles: 'guru_bk', role_utama: 'guru_bk', status: 'aktif' });
+  d.jurnal_harian = [{ jurnal_id: 'JRN-0001', tanggal: '2026-10-01', user_id: 'USR-5', jenis_layanan: 'Konsultasi', bidang_layanan: 'Sosial', sasaran: 'Orang tua Budi', uraian_kegiatan: 'Lama' }];
+  d.rpl = []; d.laporan_layanan = []; d.id_counters.push({ prefix: 'JRN', next_val: 2 });
+  d.topik_materi = [{ bidang: 'Belajar', judul: 'Cara belajar efektif', no_urut: 1 }];
+  d.metode_media = [{ jenis: 'Metode', nama: 'Diskusi', no_urut: 1 }, { jenis: 'Media', nama: 'Proyektor', no_urut: 1 }];
+  const t = buatTiruan(d); _setKlien(t);
+  const login = async (body) => (await jalankan(rute('masuk'), { method: 'POST', body })).cookie.split(';')[0];
+  const cKoor = await login({ jalur: 'internal', id: 'ramli', sandi: 'Sandi123' });
+  const cBk2 = await login({ jalur: 'internal', id: 'bk2', sandi: 'Sandi123' });
+
+  const o = await jalankan(rute('layanan-opsi'), { cookie: cKoor });
+  assert.equal(o.status, 200, JSON.stringify(o.json));
+  assert.ok(o.json.jenis.includes('Tugas Tambahan')); assert.deepEqual(o.json.metode, ['Diskusi']); assert.deepEqual(o.json.media, ['Proyektor']);
+  assert.deepEqual(o.json.guru.map((g) => g.user_id).sort(), ['USR-1', 'USR-5']);
+
+  // Guru BK lain tidak melihat jurnal koordinator dan sebaliknya hanya miliknya.
+  const j = { tanggal: hariIni(), waktu_mulai: '08:00', waktu_selesai: '08:40', jenis_layanan: 'Konseling Individual', bidang_layanan: 'Pribadi', sasaran_tipe: 'siswa', sasaran_ids: ['SIS-1', 'SIS-2'], uraian_kegiatan: 'Konseling', hasil_dicapai: 'Paham' };
+  const s1 = await jalankan(rute('jurnal-simpan'), { method: 'POST', cookie: cKoor, body: j });
+  assert.equal(s1.status, 200, JSON.stringify(s1.json));
+  assert.equal(t._data.jurnal_harian.at(-1).sasaran, 'Andi, Budi');
+  assert.equal((await jalankan(rute('jurnal-daftar'), { cookie: cBk2 })).json.jurnal.length, 1);
+  assert.equal((await jalankan(rute('jurnal-detail'), { cookie: cBk2, query: { id: s1.json.jurnal_id } })).status, 403);
+  assert.equal((await jalankan(rute('jurnal-simpan'), { method: 'POST', cookie: cKoor, body: { ...j, waktu_selesai: '07:00' } })).status, 400);
+  assert.equal((await jalankan(rute('jurnal-simpan'), { method: 'POST', cookie: cKoor, body: { ...j, sasaran_ids: [] } })).status, 400);
+  // Koordinator mencatat atas nama Guru BK lain, sasaran kelas.
+  const s2 = await jalankan(rute('jurnal-simpan'), { method: 'POST', cookie: cKoor, body: { ...j, user_id: 'USR-5', jenis_layanan: 'Tugas Tambahan', sasaran_tipe: 'kelas', sasaran_ids: 'K1' } });
+  assert.equal(t._data.jurnal_harian.at(-1).user_id, 'USR-5'); assert.equal(t._data.jurnal_harian.at(-1).sasaran, 'VIII-2');
+  // Jurnal lama berteks bebas tetap bisa diubah tanpa memilih ulang sasaran.
+  const ubahLama = await jalankan(rute('jurnal-simpan'), { method: 'POST', cookie: cBk2, body: { jurnal_id: 'JRN-0001', tanggal: '2026-10-01', jenis_layanan: 'Konsultasi', bidang_layanan: 'Sosial', uraian_kegiatan: 'Diperbarui' } });
+  assert.equal(ubahLama.status, 200, JSON.stringify(ubahLama.json));
+  assert.equal(t._data.jurnal_harian[0].sasaran, 'Orang tua Budi');
+  // Cetak: guru BK selalu miliknya sendiri.
+  const ck = await jalankan(rute('jurnal-cetak'), { cookie: cBk2, query: { dari: '2026-01-01', sampai: hariIni(), user_id: 'USR-1' } });
+  assert.equal(ck.status, 200); assert.equal(ck.json.guru.nama, 'BK Lain'); assert.equal(ck.json.jurnal.length, 2); assert.equal(ck.json.ttd.kanan.jabatan, 'Guru BK');
+  assert.equal((await jalankan(rute('jurnal-hapus'), { method: 'POST', cookie: cBk2, body: { id: s1.json.jurnal_id } })).status, 403);
+
+  // RPL → final → laporan merujuk → RPL tidak bisa dihapus.
+  const rpl = await jalankan(rute('rpl-simpan'), { method: 'POST', cookie: cBk2, body: { topik: 'Cara belajar efektif', jenis_layanan: 'Layanan Klasikal', bidang_layanan: 'Belajar', komponen_layanan: 'Layanan Dasar', tanggal_rencana: hariIni(), tujuan_umum: 'Siswa memahami cara belajar', sasaran_kelas: 'VIII-2' } });
+  assert.equal(rpl.status, 200, JSON.stringify(rpl.json));
+  assert.equal(t._data.rpl[0].status, 'draft'); assert.equal(t._data.rpl[0].tahun_ajaran, '2026/2027');
+  assert.equal((await jalankan(rute('rpl-final'), { method: 'POST', cookie: cBk2, body: { id: rpl.json.rpl_id, final: true } })).status, 200);
+  assert.equal(t._data.rpl[0].status, 'final');
+  // Laporan tidak boleh merujuk RPL milik guru lain.
+  const lapIsi = { rpl_id: rpl.json.rpl_id, jenis_layanan: 'Layanan Klasikal', bidang_layanan: 'Belajar', tanggal_pelaksanaan: hariIni(), kelas_id: 'K1', jumlah_peserta: '32', topik: 'Cara belajar', deskripsi_kegiatan: 'Ceramah dan diskusi' };
+  assert.equal((await jalankan(rute('laporan-layanan-simpan'), { method: 'POST', cookie: cKoor, body: lapIsi })).status, 400);
+  const lap = await jalankan(rute('laporan-layanan-simpan'), { method: 'POST', cookie: cBk2, body: lapIsi });
+  assert.equal(lap.status, 200, JSON.stringify(lap.json));
+  assert.equal((await jalankan(rute('rpl-hapus'), { method: 'POST', cookie: cBk2, body: { id: rpl.json.rpl_id } })).status, 400);
+  const ld = await jalankan(rute('laporan-layanan-detail'), { cookie: cKoor, query: { id: lap.json.laporan_id } });
+  assert.equal(ld.json.kode_rpl, rpl.json.rpl_id); assert.equal(ld.json.nama_kelas, 'VIII-2'); assert.equal(ld.json.ttd.kanan.nama, 'BK Lain');
+  assert.equal((await jalankan(rute('laporan-layanan-daftar'), { cookie: cKoor, query: { user_id: 'USR-5' } })).json.laporan.length, 1);
+  assert.equal((await jalankan(rute('laporan-layanan-simpan'), { method: 'POST', cookie: cBk2, body: { ...lapIsi, jumlah_peserta: 'banyak' } })).status, 400);
+
+  // Wali kelas / siswa tidak punya akses.
+  const cSiswa = await login({ jalur: 'siswa', id: '0123456789', sandi: '15/11/2012' });
+  assert.equal((await jalankan(rute('jurnal-daftar'), { cookie: cSiswa })).status, 403);
+});

@@ -513,6 +513,7 @@ const MODUL = {
   'Absensi per Sesi': 'presensi', 'Cetak Rekap': 'presensi',
   'Lapor Kejadian': 'kasus', 'Lapor kejadian': 'kasus', 'Laporan Kejadian': 'kasus', 'Laporan Masuk': 'kasus',
   'Kartu Masalah': 'kasus', 'Catatan Masalah': 'kasus', 'Catatan Siswa': 'kasus', 'Rekap Kasus': 'kasus',
+  'Jurnal Harian': 'layanan', 'RPL': 'layanan', 'Laporan Layanan': 'layanan',
   'Presensi Anak': 'presensi', 'Presensi Binaan': 'presensi', 'Profil': 'profil'
 };
 

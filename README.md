@@ -62,4 +62,5 @@ npm test
 - [x] Presensi per sesi mapel (jadwal dari penugasan mengajar, isi di luar jadwal)
 - [x] Rekap presensi kelas + cetak F4 (kop, tanda tangan Kepala Sekolah & guru)
 - [x] Kasus: Lapor Kejadian, Laporan Masuk, Kartu Masalah + Kartu Konseling, Catatan Siswa, Rekap Kasus
+- [x] Layanan BK: Jurnal Harian (cetak rekap Lampiran 33, F4 lanskap), RPL (draf/final, cetak), Laporan Layanan (cetak)
 - [ ] Modul lain (jurnal, laporan layanan, kasus, asesmen, presensi, dst.) — dipindahkan bertahap

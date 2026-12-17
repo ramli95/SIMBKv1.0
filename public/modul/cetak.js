@@ -83,16 +83,29 @@ const GAYA = `
   .ck-tabel .t { text-align: center; }
   .ck-tabel .jumlah td { font-weight: bold; }
   .ck-catatan { font-size: 9pt; margin-top: 4pt; }
+  .ck-label { width: 100%; border-collapse: collapse; }
+  .ck-label td { border: 0 !important; padding: 2.5pt 4pt 2.5pt 0; vertical-align: top; }
+  .ck-label td.l { width: 32%; } .ck-label td.t { width: 2%; }
+  .ck-tabel td.atas { vertical-align: top; white-space: pre-wrap; }
   .ck-ttd { width: 100%; border-collapse: collapse; margin-top: 18pt; page-break-inside: avoid; }
   .ck-ttd td { border: 0 !important; width: 50%; vertical-align: top; padding: 0 0 0 1.2cm; }
   .ck-ruang-ttd { height: 1.8cm; }
   .ck-nama { font-weight: bold; text-decoration: underline; }
 }`;
 
-/** Tampilkan dokumen lalu buka dialog cetak. */
-export async function cetakDokumen(html, judul = 'SIMBK') {
+/** Dokumen label–nilai (RPL, laporan per item): baris "Label : isi". */
+export function tabelLabel(baris) {
+  return `<table class="ck-label">${baris.filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '')
+    .map(([l, v]) => `<tr><td class="l">${esc(l)}</td><td class="t">:</td><td>${esc(v).replace(/\n/g, '<br>')}</td></tr>`).join('')}</table>`;
+}
+
+/** Tampilkan dokumen lalu buka dialog cetak. opsi.lanskap = F4 mendatar (13 × 8,5 inci). */
+export async function cetakDokumen(html, judul = 'SIMBK', opsi = {}) {
   let gaya = document.getElementById('gayaCetak');
   if (!gaya) { gaya = document.createElement('style'); gaya.id = 'gayaCetak'; gaya.textContent = GAYA; document.head.appendChild(gaya); }
+  let arah = document.getElementById('gayaArahCetak');
+  if (!arah) { arah = document.createElement('style'); arah.id = 'gayaArahCetak'; document.head.appendChild(arah); }
+  arah.textContent = `@media print { @page { size: ${opsi.lanskap ? '13in 8.5in' : '8.5in 13in'}; margin: 2cm; } }`;
   let area = document.getElementById('areaCetak');
   if (!area) { area = document.createElement('div'); area.id = 'areaCetak'; document.body.appendChild(area); }
   area.innerHTML = html;

@@ -2,7 +2,7 @@
    - Berkas tampilan: utamakan jaringan, pakai salinan saat luring.
    - /api/ TIDAK PERNAH disimpan: data siswa tidak boleh tertinggal di cache perangkat.
    Naikkan VERSI setiap kali berkas di folder public/ berubah. */
-const VERSI = 'simbk-v2-10';
+const VERSI = 'simbk-v2-11';
 const INTI = ['/', '/app.css', '/app.js', '/manifest.webmanifest', '/ikon/simbk.svg', '/ikon/simbk-192.png'];
 
 self.addEventListener('install', (e) => {
