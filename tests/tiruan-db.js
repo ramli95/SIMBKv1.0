@@ -2,6 +2,12 @@
  * Tiruan klien Supabase di memori — cukup untuk menguji api/ tanpa
  * menyentuh database sungguhan. Mendukung rantai filter yang dipakai kode.
  */
+function cocokIlike(nilai, pola) {
+  const t = String(pola).replace(/\\(.)/g, '$1').toLowerCase(), n = String(nilai ?? '').toLowerCase();
+  if (t.startsWith('%') && t.endsWith('%') && t.length > 1) return n.includes(t.slice(1, -1));
+  return n === t;
+}
+
 export function buatTiruan(tabel) {
   const data = JSON.parse(JSON.stringify(tabel));
   function kueri(nama) {
@@ -15,10 +21,10 @@ export function buatTiruan(tabel) {
       gte(k, v) { filter.push((r) => String(r[k] ?? '') >= String(v)); return q; },
       lte(k, v) { filter.push((r) => String(r[k] ?? '') <= String(v)); return q; },
       in(k, arr) { filter.push((r) => arr.map(String).includes(String(r[k]))); return q; },
-      ilike(k, v) { const t = String(v).replace(/\\(.)/g, '$1').toLowerCase(); filter.push((r) => String(r[k] ?? '').toLowerCase() === t); return q; },
+      ilike(k, v) { filter.push((r) => cocokIlike(r[k], v)); return q; },
       or(teks) {
-        const syarat = teks.split(',').map((s) => { const [k, , ...v] = s.split('.'); return [k, v.join('.')]; });
-        filter.push((r) => syarat.some(([k, v]) => String(r[k] ?? '') === v)); return q;
+        const syarat = teks.split(',').map((s) => { const [k, op, ...v] = s.split('.'); return [k, op, v.join('.')]; });
+        filter.push((r) => syarat.some(([k, op, v]) => (op === 'ilike' ? cocokIlike(r[k], v) : String(r[k] ?? '') === v))); return q;
       },
       order() { return q; },
       limit(n) { batas = n; return q; },
@@ -34,7 +40,8 @@ export function buatTiruan(tabel) {
           if (mode === 'update') { cocok.forEach((r) => Object.assign(r, isi)); return Promise.resolve({ data: cocok, error: null }).then(selesai, gagal); }
           const n = cocok.length;
           cocok = cocok.slice(dari, sampai + 1).slice(0, batas);
-          return Promise.resolve({ data: kepala ? null : cocok, count: hitung ? n : null, error: null }).then(selesai, gagal);
+          // Salinan, seperti database sungguhan (bukan rujukan ke baris tersimpan).
+          return Promise.resolve({ data: kepala ? null : cocok.map((r) => ({ ...r })), count: hitung ? n : null, error: null }).then(selesai, gagal);
         } catch (e) { return Promise.reject(e).then(selesai, gagal); }
       }
     };

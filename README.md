@@ -61,4 +61,5 @@ npm test
 - [x] Menu samping berkelompok dengan sembunyi otomatis
 - [x] Presensi per sesi mapel (jadwal dari penugasan mengajar, isi di luar jadwal)
 - [x] Rekap presensi kelas + cetak F4 (kop, tanda tangan Kepala Sekolah & guru)
+- [x] Kasus: Lapor Kejadian, Laporan Masuk, Kartu Masalah + Kartu Konseling, Catatan Siswa, Rekap Kasus
 - [ ] Modul lain (jurnal, laporan layanan, kasus, asesmen, presensi, dst.) — dipindahkan bertahap

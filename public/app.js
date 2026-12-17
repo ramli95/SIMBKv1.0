@@ -511,6 +511,8 @@ function tampilBeranda() {
 const MODUL = {
   'Presensi': 'presensi', 'Rekap Presensi': 'presensi', 'Absensi Harian': 'presensi', 'Absensi Kelas': 'presensi',
   'Absensi per Sesi': 'presensi', 'Cetak Rekap': 'presensi',
+  'Lapor Kejadian': 'kasus', 'Lapor kejadian': 'kasus', 'Laporan Kejadian': 'kasus', 'Laporan Masuk': 'kasus',
+  'Kartu Masalah': 'kasus', 'Catatan Masalah': 'kasus', 'Catatan Siswa': 'kasus', 'Rekap Kasus': 'kasus',
   'Presensi Anak': 'presensi', 'Presensi Binaan': 'presensi', 'Profil': 'profil'
 };
 
@@ -519,6 +521,8 @@ function bacaSematkan() { try { return localStorage.getItem('simbk_samping_tetap
 function simpanSematkan(v) { try { localStorage.setItem('simbk_samping_tetap', v ? '1' : '0'); } catch { /* abaikan */ } }
 
 async function bukaMenu(nama) {
+  // Butir daftar beranda ("Laporan kejadian · VIII-3") membuka antrean laporan masuk.
+  if (/^Laporan kejadian ·/.test(nama)) nama = ['koordinator', 'guru_bk'].includes(APP.sesi?.role) ? 'Laporan Masuk' : 'Laporan Kejadian';
   const berkas = MODUL[nama];
   if (!berkas) return toast(`${nama}: sedang dipindahkan ke SIMBK versi baru.`);
   try {

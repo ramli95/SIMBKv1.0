@@ -388,3 +388,87 @@ test('presensi per sesi: jadwal guru mapel, simpan, batas wewenang; rekap kelas 
   assert.equal(rw.status, 200); assert.equal(rw.json.ttd.kanan.jabatan, 'Wali Kelas');
   assert.equal((await jalankan(rute('presensi-rekap'), { cookie: cWali, query: { ...q, tipe: 'harian', dari: '' } })).status, 400);
 });
+
+test('kasus: lapor (siswa anonim & guru), antrean BK, eskalasi, kartu & konseling, catatan, rekap tanpa narasi', async () => {
+  const d = dataDasar();
+  const salt = 's-4';
+  d.users.push(
+    { user_id: 'USR-9', username: 'wali', nama: 'Wali VIII-2', password_hash: hashSandi('Sandi123', salt), salt, jalur: 'guru', roles: 'wali_kelas', role_utama: 'wali_kelas', status: 'aktif' },
+    { user_id: 'USR-5', username: 'bk2', nama: 'BK Lain', password_hash: hashSandi('Sandi123', salt), salt, jalur: 'konselor', roles: 'guru_bk', role_utama: 'guru_bk', status: 'aktif' },
+    { user_id: 'USR-6', username: 'kepsek', nama: 'Kepsek', password_hash: hashSandi('Sandi123', salt), salt, jalur: 'guru', roles: 'kepsek', role_utama: 'kepsek', status: 'aktif' }
+  );
+  d.kelas.push({ kelas_id: 'K2', nama_kelas: 'IX-1', guru_bk_user_id: 'USR-5', wali_kelas_user_id: 'USR-X' });
+  d.siswa.push({ siswa_id: 'SIS-3', nisn: '0000000003', nama: 'Cici Lain', status: 'aktif', kelas_id: 'K2' });
+  d.laporan_kejadian = []; d.kartu_masalah = []; d.kartu_konseling = []; d.catatan_masalah = []; d.notifikasi = [];
+  const t = buatTiruan(d); _setKlien(t);
+  const login = async (body) => (await jalankan(rute('masuk'), { method: 'POST', body })).cookie.split(';')[0];
+  const cKoor = await login({ jalur: 'internal', id: 'ramli', sandi: 'Sandi123' });
+  const alih = await jalankan(rute('ganti-peran'), { method: 'POST', cookie: cKoor, body: { peran: 'guru_bk' } });
+  const cBk = alih.cookie.split(';')[0];
+  assert.ok(cBk.startsWith('simbk_sesi='));
+  const cBk2 = await login({ jalur: 'internal', id: 'bk2', sandi: 'Sandi123' });
+  const cWali = await login({ jalur: 'internal', id: 'wali', sandi: 'Sandi123' });
+  const cKs = await login({ jalur: 'internal', id: 'kepsek', sandi: 'Sandi123' });
+  const cSiswa = await login({ jalur: 'siswa', id: '0123456789', sandi: '15/11/2012' });
+
+  // Cari siswa: siswa boleh se-sekolah tanpa NISN; wali kelas hanya kelasnya.
+  const cs = await jalankan(rute('kasus-siswa'), { cookie: cSiswa, query: { q: 'ci', untuk: 'lapor' } });
+  assert.deepEqual(cs.json.siswa.map((s) => s.nama), ['Cici Lain']); assert.equal(cs.json.siswa[0].nisn, undefined);
+  assert.equal((await jalankan(rute('kasus-siswa'), { cookie: cWali, query: { q: 'ci', untuk: 'lapor' } })).json.siswa.length, 0);
+
+  // Siswa melapor anonim tentang siswa kelas lain → masuk antrean BK pembina K2 (USR-5).
+  const lap = await jalankan(rute('kejadian-buat'), { method: 'POST', cookie: cSiswa, body: { judul: 'Perundungan', siswa_ids: ['SIS-3'], uraian: 'Diejek terus', anonim: true, waktu_kejadian: '07:30' } });
+  assert.equal(lap.status, 200, JSON.stringify(lap.json));
+  assert.equal(t._data.notifikasi.at(-1).user_id, 'USR-5');
+  const antre2 = await jalankan(rute('kejadian-daftar'), { cookie: cBk2, query: { mode: 'masuk' } });
+  assert.equal(antre2.json.laporan.length, 1); assert.equal(antre2.json.laporan[0].nama_pelapor, 'Anonim');
+  assert.equal((await jalankan(rute('kejadian-daftar'), { cookie: cBk, query: { mode: 'masuk' } })).json.laporan.length, 0);
+  const milikSiswa = await jalankan(rute('kejadian-daftar'), { cookie: cSiswa });
+  assert.equal(milikSiswa.json.laporan[0].nama_pelapor, 'Andi');
+  assert.equal((await jalankan(rute('kejadian-daftar'), { cookie: cWali, query: { mode: 'masuk' } })).status, 403);
+
+  // Wali kelas melapor siswa kelasnya; ditolak untuk siswa kelas lain.
+  assert.equal((await jalankan(rute('kejadian-buat'), { method: 'POST', cookie: cWali, body: { judul: 'X', siswa_ids: 'SIS-3', uraian: 'y' } })).status, 403);
+  const lw = await jalankan(rute('kejadian-buat'), { method: 'POST', cookie: cWali, body: { judul: 'Bolos', siswa_ids: 'SIS-2', uraian: 'Tidak masuk jam 3', tanggal_kejadian: hariIni() } });
+  assert.equal(lw.status, 200);
+  const det = await jalankan(rute('kejadian-detail'), { cookie: cBk, query: { id: lw.json.kejadian_id } });
+  assert.equal(det.json.bisa_tindak, true); assert.equal(det.json.nama_pelapor, 'Wali VIII-2');
+  assert.equal((await jalankan(rute('kejadian-detail'), { cookie: cBk2, query: { id: lw.json.kejadian_id } })).status, 403);
+
+  // Eskalasi → kartu masalah, pelapor dapat notifikasi; dua kali ditolak.
+  const esk = await jalankan(rute('kejadian-tindak'), { method: 'POST', cookie: cBk, body: { id: lw.json.kejadian_id, aksi: 'eskalasi', catatan: 'Panggil siswa' } });
+  assert.equal(esk.status, 200, JSON.stringify(esk.json));
+  assert.equal(t._data.notifikasi.at(-1).user_id, 'USR-9');
+  assert.equal((await jalankan(rute('kejadian-tindak'), { method: 'POST', cookie: cBk, body: { id: lw.json.kejadian_id, aksi: 'eskalasi' } })).status, 400);
+
+  // Kartu: wali tidak melihat karena hanya_bk; setelah 'info' boleh lihat tapi tidak ubah.
+  assert.equal((await jalankan(rute('kartu-daftar'), { cookie: cWali })).json.kartu.length, 0);
+  assert.equal((await jalankan(rute('kartu-ubah'), { method: 'POST', cookie: cBk, body: { id: esk.json.kartu_id, visibilitas: 'info', tingkat: 'Sedang' } })).status, 200);
+  assert.equal((await jalankan(rute('kartu-daftar'), { cookie: cWali })).json.kartu.length, 1);
+  assert.equal((await jalankan(rute('kartu-ubah'), { method: 'POST', cookie: cWali, body: { id: esk.json.kartu_id, status: 'selesai' } })).status, 403);
+  assert.equal((await jalankan(rute('kartu-ubah'), { method: 'POST', cookie: cBk, body: { id: esk.json.kartu_id, tingkat: 'Parah' } })).status, 400);
+
+  // Konseling: sesi ke-1, status jadi ditangani; detail memuat riwayat.
+  const ks = await jalankan(rute('konseling-buat'), { method: 'POST', cookie: cBk, body: { kartu_id: esk.json.kartu_id, tanggal: hariIni(), masalah: 'Bolos', proses: 'Wawancara', waktu_mulai: '09:00' } });
+  assert.equal(ks.json.sesi_ke, 1);
+  const kd = await jalankan(rute('kartu-detail'), { cookie: cBk, query: { id: esk.json.kartu_id } });
+  assert.equal(kd.json.status, 'ditangani'); assert.equal(kd.json.riwayat_konseling.length, 1);
+  assert.equal((await jalankan(rute('kartu-ubah'), { method: 'POST', cookie: cBk, body: { id: esk.json.kartu_id, status: 'selesai', hasil: 'Membaik' } })).json.pesan, 'Kartu masalah ditutup (selesai).');
+  assert.equal(t._data.kartu_masalah[0].tanggal_selesai, hariIni());
+
+  // Catatan: wali menulis (selalu hanya_bk), BK melihat, wali hanya hapus miliknya.
+  const ct = await jalankan(rute('catatan-buat'), { method: 'POST', cookie: cWali, body: { siswa_id: 'SIS-1', kategori: 'Prestasi/Positif', narasi: 'Juara kelas', visibilitas: 'terbuka' } });
+  assert.equal(ct.status, 200);
+  assert.equal(t._data.catatan_masalah[0].visibilitas, 'hanya_bk');
+  assert.equal((await jalankan(rute('catatan-daftar'), { cookie: cBk })).json.catatan.length, 1);
+  assert.equal((await jalankan(rute('catatan-daftar'), { cookie: cBk2 })).json.catatan.length, 0);
+  assert.equal((await jalankan(rute('catatan-buat'), { method: 'POST', cookie: cWali, body: { siswa_id: 'SIS-3', kategori: 'Masalah Ringan', narasi: 'x' } })).status, 403);
+  assert.equal((await jalankan(rute('catatan-hapus'), { method: 'POST', cookie: cBk, body: { id: ct.json.catatan_id } })).status, 403);
+  assert.equal((await jalankan(rute('catatan-hapus'), { method: 'POST', cookie: cWali, body: { id: ct.json.catatan_id } })).status, 200);
+
+  // Kepsek: rekap angka saja, tidak boleh daftar kartu.
+  assert.equal((await jalankan(rute('kartu-daftar'), { cookie: cKs })).status, 403);
+  const rk = await jalankan(rute('kartu-rekap'), { cookie: cKs });
+  assert.equal(rk.json.total, 1); assert.equal(rk.json.per_tingkat.Sedang, 1); assert.equal(JSON.stringify(rk.json).includes('Bolos'), false);
+  assert.equal((await jalankan(rute('kartu-rekap'), { cookie: cWali })).status, 403);
+});
