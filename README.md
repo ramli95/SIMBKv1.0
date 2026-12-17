@@ -16,8 +16,11 @@ public/     Tampilan (HTML/CSS/JS tanpa framework) + PWA (manifest, service work
 api/        Fungsi server Vercel — satu berkas = satu alamat /api/...
 lib/        Kode bersama server: database, sesi, sandi, waktu WITA, peran
 tests/      Pengujian (node --test) dengan database tiruan
-legacy/     PWA lama yang membungkus SIMBK versi Apps Script
 ```
+
+Berkas `index.html`, `manifest.json`, dan `sw.js` di akar repositori adalah PWA lama
+(GitHub Pages) yang membungkus SIMBK versi Apps Script. Vercel hanya menyajikan folder
+`public/`, jadi keduanya berjalan berdampingan sampai semua modul selesai dipindahkan.
 
 ## Keamanan
 
