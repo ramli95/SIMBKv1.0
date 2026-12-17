@@ -292,3 +292,12 @@ test('akun: lupa sandi via email (relay), atur ulang sekali pakai, ganti sandi, 
     delete process.env.RELAY_URL; delete process.env.RELAY_RAHASIA;
   }
 });
+
+test('relay-cek: khusus koordinator, melapor bila relay belum diisi', async () => {
+  const { relayCek } = await import('../lib/rute/akun.js');
+  const lama = { u: process.env.RELAY_URL, r: process.env.RELAY_RAHASIA };
+  delete process.env.RELAY_URL; delete process.env.RELAY_RAHASIA;
+  const tanpa = await jalankan(relayCek, { method: 'GET' });
+  assert.equal(tanpa.status, 401);
+  if (lama.u) process.env.RELAY_URL = lama.u; if (lama.r) process.env.RELAY_RAHASIA = lama.r;
+});

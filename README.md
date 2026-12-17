@@ -7,7 +7,7 @@ Mengacu POP BK 2016 dan Permendikbud 111/2014.
 |---|---|
 | Tampilan & domain | Vercel (`simbk.vercel.app`) |
 | Database | Supabase â€” proyek *SIMBK SMPN 19 MKS* (region Sydney; fungsi Vercel di `syd1`) |
-| Berkas unggahan & email | Google Drive + Gmail sekolah lewat SIMBK Relay (`relay-gas/Kode.gs`) |
+| Berkas unggahan & email | Google Drive + Gmail sekolah lewat SIMBK Relay (`relay-gas/Relay.gs`) |
 
 ## Struktur
 
@@ -40,7 +40,7 @@ Lihat `.env.example`: `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (kunci `sb_secret_â€
 ## SIMBK Relay (email & Google Drive)
 
 Vercel tidak bisa langsung memakai Gmail/Drive sekolah, jadi SIMBK memakai Apps Script kecil
-(`relay-gas/Kode.gs`) yang berjalan atas nama akun Google sekolah. Langkah pasang ada di bagian
+(`relay-gas/Relay.gs`) yang berjalan atas nama akun Google sekolah. Langkah pasang ada di bagian
 atas berkas tersebut. Setelah itu isi `RELAY_URL` dan `RELAY_RAHASIA` di Vercel.
 Dipakai untuk: email atur ulang kata sandi (HTML), pemberitahuan sandi diubah, unggah foto profil.
 
