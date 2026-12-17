@@ -313,3 +313,78 @@ test('relay-cek: khusus koordinator, melapor bila relay belum diisi', async () =
   assert.equal(tanpa.status, 401);
   if (lama.u) process.env.RELAY_URL = lama.u; if (lama.r) process.env.RELAY_RAHASIA = lama.r;
 });
+
+test('presensi per sesi: jadwal guru mapel, simpan, batas wewenang; rekap kelas siap cetak', async () => {
+  const d = dataDasar();
+  const salt = 's-3';
+  d.users.push(
+    { user_id: 'USR-9', username: 'wali', nama: 'Wali VIII-2', nip: '1980', password_hash: hashSandi('Sandi123', salt), salt, jalur: 'guru', roles: 'wali_kelas', role_utama: 'wali_kelas', status: 'aktif' },
+    { user_id: 'USR-7', username: 'mapel', nama: 'Bu Mat', nip: '1975', password_hash: hashSandi('Sandi123', salt), salt, jalur: 'guru', roles: 'guru_mapel', role_utama: 'guru_mapel', status: 'aktif' },
+    { user_id: 'USR-8', username: 'mapel2', nama: 'Pak IPA', password_hash: hashSandi('Sandi123', salt), salt, jalur: 'guru', roles: 'guru_mapel', role_utama: 'guru_mapel', status: 'aktif' }
+  );
+  d.kelas.push({ kelas_id: 'K2', nama_kelas: 'VIII-3', guru_bk_user_id: 'USR-X', wali_kelas_user_id: 'USR-X' });
+  d.siswa.push({ siswa_id: 'SIS-3', nisn: '0000000003', nama: 'Cici', status: 'aktif', kelas_id: 'K2' });
+  d.config.push({ key: 'nama_kepala_sekolah', value: 'Muhammad Warham' }, { key: 'nip_kepala_sekolah', value: '1974' }, { key: 'nama_pemerintah', value: 'PEMERINTAH KOTA MAKASSAR' });
+  const hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][new Date(hariIni() + 'T00:00:00Z').getUTCDay()];
+  d.penugasan_mengajar = [
+    { penugasan_id: 'PGJ-1', user_id: 'USR-7', mapel: 'Matematika', kelas_id: 'K1', tahun_ajaran: '2026/2027', semester: 'Ganjil', hari, jam_ke_mulai: 1, jam_ke_selesai: 3, status: 'aktif' },
+    { penugasan_id: 'PGJ-2', user_id: 'USR-8', mapel: 'IPA', kelas_id: 'K1', tahun_ajaran: '2026/2027', semester: 'Ganjil', hari: 'Lainhari', jam_ke_mulai: 4, jam_ke_selesai: 5, status: 'aktif' },
+    { penugasan_id: 'PGJ-3', user_id: 'USR-7', mapel: 'Matematika', kelas_id: 'K2', tahun_ajaran: '2025/2026', semester: 'Genap', hari, jam_ke_mulai: 4, jam_ke_selesai: 5, status: 'aktif' }
+  ];
+  d.kehadiran = [];
+  const t = buatTiruan(d); _setKlien(t);
+  const login = async (body) => (await jalankan(rute('masuk'), { method: 'POST', body })).cookie.split(';')[0];
+  const cMapel = await login({ jalur: 'internal', id: 'mapel', sandi: 'Sandi123' });
+  const cIpa = await login({ jalur: 'internal', id: 'mapel2', sandi: 'Sandi123' });
+  const cWali = await login({ jalur: 'internal', id: 'wali', sandi: 'Sandi123' });
+  const cKetua = await login({ jalur: 'siswa', id: '0123456789', sandi: '15/11/2012' });
+
+  // Jadwal hari ini guru mapel: hanya penugasan tahun ajaran aktif.
+  const j = await jalankan(rute('presensi-sesi-jadwal'), { cookie: cMapel });
+  assert.equal(j.status, 200, JSON.stringify(j.json));
+  assert.deepEqual(j.json.sesi.map((s) => [s.nama_kelas, s.mapel, s.jam_ke]), [['VIII-2', 'Matematika', '1-3']]);
+  assert.equal(j.json.pilihan.length, 1);
+  assert.equal((await jalankan(rute('presensi-sesi-jadwal'), { cookie: cWali })).status, 403);
+
+  const isi = { kelas_id: 'K1', mapel: 'Matematika', jam_ke: '1-3', tanggal: hariIni(), daftar: [{ siswa_id: 'SIS-1', status: 'Hadir' }, { siswa_id: 'SIS-2', status: 'Sakit', keterangan: 'Demam' }] };
+  const simpan = await jalankan(rute('presensi-simpan-sesi'), { method: 'POST', cookie: cMapel, body: isi });
+  assert.equal(simpan.status, 200, JSON.stringify(simpan.json));
+  assert.equal(simpan.json.baru, 2);
+  assert.equal(t._data.kehadiran.filter((r) => r.tipe === 'per_sesi' && r.jam_ke === '1-3' && r.mapel === 'Matematika').length, 2);
+  // Simpan ulang: memperbarui, tidak menggandakan.
+  const ulang = await jalankan(rute('presensi-simpan-sesi'), { method: 'POST', cookie: cMapel, body: { ...isi, daftar: [{ siswa_id: 'SIS-2', status: 'Hadir' }] } });
+  assert.equal(ulang.json.diubah, 1); assert.equal(ulang.json.baru, 0);
+
+  // Guru IPA tidak boleh mengisi Matematika; mapel di luar penugasan ditolak; jam tidak valid ditolak.
+  assert.equal((await jalankan(rute('presensi-simpan-sesi'), { method: 'POST', cookie: cIpa, body: isi })).status, 403);
+  assert.equal((await jalankan(rute('presensi-simpan-sesi'), { method: 'POST', cookie: cMapel, body: { ...isi, kelas_id: 'K2' } })).status, 403);
+  assert.equal((await jalankan(rute('presensi-simpan-sesi'), { method: 'POST', cookie: cMapel, body: { ...isi, jam_ke: '3-1' } })).status, 400);
+
+  // Ketua kelas: boleh mapel yang diajarkan di kelasnya (IPA), tidak boleh mapel karangan.
+  assert.equal((await jalankan(rute('presensi-simpan-sesi'), { method: 'POST', cookie: cKetua, body: { ...isi, mapel: 'IPA', jam_ke: '4-5' } })).status, 200);
+  assert.equal((await jalankan(rute('presensi-simpan-sesi'), { method: 'POST', cookie: cKetua, body: { ...isi, mapel: 'Seni Ngarang' } })).status, 403);
+
+  // Ambil sesi: wali kelas hanya melihat.
+  const lihat = await jalankan(rute('presensi-sesi'), { cookie: cWali, query: { kelas_id: 'K1', mapel: 'Matematika', jam_ke: '1-3', tanggal: hariIni() } });
+  assert.equal(lihat.status, 200, JSON.stringify(lihat.json));
+  assert.equal(lihat.json.boleh_isi, false); assert.equal(lihat.json.guru, 'Bu Mat');
+  assert.equal(lihat.json.siswa.find((s) => s.siswa_id === 'SIS-2').status, 'Hadir');
+
+  // Rekap: guru mapel hanya per sesi mapelnya; wali kelas harian kelasnya.
+  const opsi = await jalankan(rute('presensi-rekap-opsi'), { cookie: cMapel });
+  assert.deepEqual(opsi.json.kelas.map((k) => [k.kelas_id, k.harian, k.mapel]), [['K1', false, ['Matematika']]]);
+  const q = { kelas_id: 'K1', dari: opsi.json.dari, sampai: opsi.json.hari_ini };
+  assert.equal((await jalankan(rute('presensi-rekap'), { cookie: cMapel, query: { ...q, tipe: 'harian' } })).status, 403);
+  assert.equal((await jalankan(rute('presensi-rekap'), { cookie: cMapel, query: { ...q, tipe: 'per_sesi', mapel: 'IPA' } })).status, 403);
+  const rk = await jalankan(rute('presensi-rekap'), { cookie: cMapel, query: { ...q, tipe: 'per_sesi', mapel: 'Matematika' } });
+  assert.equal(rk.status, 200, JSON.stringify(rk.json));
+  assert.equal(rk.json.pertemuan, 1);
+  assert.equal(rk.json.total.persen, 100);
+  assert.equal(rk.json.ttd.kanan.jabatan, 'Guru Mata Pelajaran'); assert.equal(rk.json.ttd.kanan.nama, 'Bu Mat');
+  assert.equal(rk.json.ttd.kiri.nama, 'Muhammad Warham');
+  assert.equal(rk.json.siswa[0].nisn, '0123456789');
+  assert.equal((await jalankan(rute('presensi-rekap'), { cookie: cWali, query: { ...q, kelas_id: 'K2', tipe: 'harian' } })).status, 403);
+  const rw = await jalankan(rute('presensi-rekap'), { cookie: cWali, query: { ...q, tipe: 'harian' } });
+  assert.equal(rw.status, 200); assert.equal(rw.json.ttd.kanan.jabatan, 'Wali Kelas');
+  assert.equal((await jalankan(rute('presensi-rekap'), { cookie: cWali, query: { ...q, tipe: 'harian', dari: '' } })).status, 400);
+});

@@ -7,7 +7,7 @@ const I = {
   gembok: 'M6 11h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4',
   mata: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
   kanan: 'M5 12h14M13 6l6 6-6 6',
-  kiriP: 'm15 6-6 6 6 6', kananP: 'm9 6 6 6-6 6',
+  kiriP: 'm15 6-6 6 6 6', kananP: 'm9 6 6 6-6 6', bawahP: 'm6 9 6 6 6-6',
   lonceng: 'M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0',
   tukar: 'M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7',
   cari: 'M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0M20 20l-3.5-3.5',
@@ -510,6 +510,7 @@ function tampilBeranda() {
 // Nama menu → berkas modul di public/modul/. Menu yang belum ada di sini masih menampilkan pesan "sedang dipindahkan".
 const MODUL = {
   'Presensi': 'presensi', 'Rekap Presensi': 'presensi', 'Absensi Harian': 'presensi', 'Absensi Kelas': 'presensi',
+  'Absensi per Sesi': 'presensi', 'Cetak Rekap': 'presensi',
   'Presensi Anak': 'presensi', 'Presensi Binaan': 'presensi', 'Profil': 'profil'
 };
 
@@ -523,7 +524,7 @@ async function bukaMenu(nama) {
   try {
     const m = await import(`/modul/${berkas}.js`);
     window.scrollTo(0, 0);
-    await m.buka({ APP, panggil, ik, esc, toast, $, avatar, keluar, bukaAlihPeran, kembali: () => { tampilBeranda(); window.scrollTo(0, 0); } });
+    await m.buka({ APP, menu: nama, panggil, ik, esc, toast, $, avatar, keluar, bukaAlihPeran, kembali: () => { tampilBeranda(); window.scrollTo(0, 0); } });
   } catch (e) {
     console.error(e);
     toast('Modul gagal dimuat. Periksa koneksi lalu coba lagi.');

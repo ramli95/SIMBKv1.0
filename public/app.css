@@ -423,3 +423,41 @@ svg.ik { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-wid
 .kepala-grup .mini { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: #fff; flex: 0 0 auto; }
 .kepala-grup .mini svg.ik { width: 15px; height: 15px; }
 .nav-i .titik-menu { flex: 0 0 8px !important; width: 8px; height: 8px; border-radius: 50%; }
+
+/* ══════════ Presensi: tab banyak, sesi mapel, rekap kelas ══════════ */
+.tab-dua.tab-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tab-dua.tab-3 button { font-size: 12.5px; padding: 0 4px; }
+.judul-bagian { margin: 4px 4px 0; font-size: 15px; font-weight: 800; }
+.daftar-sesi { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.kartu-sesi { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; border: 1px solid var(--garis); background: var(--surface); color: var(--ink); text-align: left; box-shadow: var(--bayang); }
+.kartu-sesi:active { transform: scale(.99); }
+.kartu-sesi .tx, .kepala-sesi .tx { flex: 1; min-width: 0; }
+.kartu-sesi .tx b, .kepala-sesi .tx b { display: block; font-size: 14.5px; }
+.kartu-sesi .tx small, .kepala-sesi .tx small { display: block; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jam-sesi { width: 54px; height: 54px; border-radius: 15px; background: #E9F7EF; color: #145F35; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 0 0 auto; }
+.jam-sesi small { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.jam-sesi b { font-size: 16px; font-weight: 800; line-height: 1.1; }
+@media (prefers-color-scheme: dark) { .jam-sesi { background: #143524; color: #A6ECC2; } }
+.lencana-sesi { font-size: 11px; font-weight: 800; padding: 5px 9px; border-radius: 10px; background: #FDECEC; color: #9B1C22; white-space: nowrap; }
+.lencana-sesi.sudah { background: #E6F5EC; color: #145F35; }
+@media (prefers-color-scheme: dark) { .lencana-sesi { background: #3A1518; color: #FFC2C5; } .lencana-sesi.sudah { background: #133524; color: #9BE6B9; } }
+.kepala-sesi { display: flex; align-items: center; gap: 12px; }
+.tombol-teks.lipat { display: flex; align-items: center; gap: 6px; padding: 0; text-align: left; }
+.tombol-teks.lipat svg.ik { width: 16px; height: 16px; }
+.bungkus-tabel { overflow-x: auto; border-radius: 18px; border: 1px solid var(--garis); background: var(--surface); }
+.tabel-rekap { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.tabel-rekap th, .tabel-rekap td { padding: 9px 6px; text-align: center; border-bottom: 1px solid var(--garis); }
+.tabel-rekap th { font-size: 11.5px; font-weight: 800; color: var(--muted); background: var(--surface-2); position: sticky; top: 0; }
+.tabel-rekap .kiri { text-align: left; }
+.tabel-rekap td.kiri b { display: block; font-size: 13px; }
+.tabel-rekap td.kiri small { color: var(--muted); font-size: 11px; }
+.tabel-rekap td.rendah b { color: #C0262D; }
+@media (prefers-color-scheme: dark) { .tabel-rekap td.rendah b { color: #FF8F94; } }
+.tabel-rekap tbody tr:last-child td { border-bottom: 0; }
+@media (max-width: 520px) {
+  .tabel-rekap { font-size: 12px; }
+  .tabel-rekap th, .tabel-rekap td { padding: 8px 3px; }
+  .tabel-rekap th:first-child, .tabel-rekap td:first-child { padding-left: 8px; }
+  .tabel-rekap td.kiri b { font-size: 12.5px; word-break: break-word; }
+}
+.judul-bagian { margin-top: 8px; }

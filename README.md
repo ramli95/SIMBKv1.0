@@ -59,5 +59,6 @@ npm test
 - [x] Masuk 3 jalur (Guru, Siswa, Orang Tua); lupa kata sandi lewat email
 - [x] Profil: kontak, ganti kata sandi, foto profil (Drive)
 - [x] Menu samping berkelompok dengan sembunyi otomatis
-- [ ] Presensi per sesi mapel, rekap kelas & cetak F4
+- [x] Presensi per sesi mapel (jadwal dari penugasan mengajar, isi di luar jadwal)
+- [x] Rekap presensi kelas + cetak F4 (kop, tanda tangan Kepala Sekolah & guru), rekap kelas & cetak F4
 - [ ] Modul lain (jurnal, laporan layanan, kasus, asesmen, presensi, dst.) — dipindahkan bertahap
