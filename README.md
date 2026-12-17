@@ -21,7 +21,7 @@ legacy/     PWA lama yang membungkus SIMBK versi Apps Script
 
 ## Keamanan
 
-- Kunci `service_role` Supabase hanya ada di server (`api/`), tidak pernah dikirim ke browser.
+- Kunci rahasia Supabase (`sb_secret_…`) hanya ada di server (`api/`), tidak pernah dikirim ke browser.
 - Sesi = token bertanda tangan di cookie `httpOnly; Secure; SameSite=Lax`. Peran dan status akun
   dicek ulang ke database pada setiap permintaan.
 - Setiap `POST` wajib membawa header `X-SIMBK: 1` (perlindungan CSRF).
@@ -30,7 +30,7 @@ legacy/     PWA lama yang membungkus SIMBK versi Apps Script
 
 ## Variabel lingkungan (Vercel → Settings → Environment Variables)
 
-Lihat `.env.example`: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SESI_RAHASIA`.
+Lihat `.env.example`: `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (kunci `sb_secret_…`; kunci lama `SUPABASE_SERVICE_ROLE_KEY` juga diterima), `SESI_RAHASIA`.
 
 ## Pengembangan
 
