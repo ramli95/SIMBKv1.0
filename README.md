@@ -7,7 +7,7 @@ Mengacu POP BK 2016 dan Permendikbud 111/2014.
 |---|---|
 | Tampilan & domain | Vercel (`simbk.vercel.app`) |
 | Database | Supabase — proyek *SIMBK SMPN 19 MKS* (region Sydney; fungsi Vercel di `syd1`) |
-| Berkas unggahan | Google Drive (menyusul) |
+| Berkas unggahan & email | Google Drive + Gmail sekolah lewat SIMBK Relay (`relay-gas/Kode.gs`) |
 
 ## Struktur
 
@@ -37,6 +37,13 @@ Berkas `index.html`, `manifest.json`, dan `sw.js` di akar repositori adalah PWA 
 
 Lihat `.env.example`: `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (kunci `sb_secret_…`; kunci lama `SUPABASE_SERVICE_ROLE_KEY` juga diterima), `SESI_RAHASIA`.
 
+## SIMBK Relay (email & Google Drive)
+
+Vercel tidak bisa langsung memakai Gmail/Drive sekolah, jadi SIMBK memakai Apps Script kecil
+(`relay-gas/Kode.gs`) yang berjalan atas nama akun Google sekolah. Langkah pasang ada di bagian
+atas berkas tersebut. Setelah itu isi `RELAY_URL` dan `RELAY_RAHASIA` di Vercel.
+Dipakai untuk: email atur ulang kata sandi (HTML), pemberitahuan sandi diubah, unggah foto profil.
+
 ## Pengembangan
 
 ```
@@ -49,5 +56,8 @@ npm test
 - [x] Masuk (Konselor/Guru/Manajemen, Siswa, Orang Tua), sesi, alih peran, keluar
 - [x] Beranda semua peran dengan data langsung dari Supabase
 - [x] Presensi: absensi harian kelas (Koordinator, Wali Kelas, Guru BK, Ketua/Wakil Ketua Kelas), lihat-saja untuk Wakasek/Kepsek, rekap kalender pribadi untuk Siswa & Orang Tua
+- [x] Masuk 3 jalur (Guru, Siswa, Orang Tua); lupa kata sandi lewat email
+- [x] Profil: kontak, ganti kata sandi, foto profil (Drive)
+- [x] Menu samping berkelompok dengan sembunyi otomatis
 - [ ] Presensi per sesi mapel, rekap kelas & cetak F4
 - [ ] Modul lain (jurnal, laporan layanan, kasus, asesmen, presensi, dst.) — dipindahkan bertahap

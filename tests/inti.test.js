@@ -221,3 +221,74 @@ test('presensi harian: wali kelas mengisi & memperbarui; guru lain ditolak; ketu
   const viaTeks = await jalankan(pintu, { query: { '...jalur': 'presensi-kelas' }, cookie: cWali });
   assert.equal(viaTeks.status, 200);
 });
+
+test('akun: lupa sandi via email (relay), atur ulang sekali pakai, ganti sandi, profil, foto', async () => {
+  const d = dataDasar();
+  d.users[0].email = 'ramli@sekolah.sch.id';
+  d.users[0].foto_url = '';
+  d.config.push({ key: 'folder_drive_id', value: 'https://drive.google.com/drive/folders/1ZGJHpUnFsS_aPoGKUx-UCTLXOIAoe1cH' });
+  const t = buatTiruan(d); _setKlien(t);
+  process.env.RELAY_URL = 'https://relay.tiruan/exec';
+  process.env.RELAY_RAHASIA = 'rahasia-relay';
+  const kiriman = [];
+  const fetchAsli = globalThis.fetch;
+  globalThis.fetch = async (url, opsi) => {
+    const isi = JSON.parse(opsi.body); kiriman.push(isi);
+    assert.equal(isi.rahasia, 'rahasia-relay');
+    return { status: 200, json: async () => (isi.aksi === 'unggah' ? { ok: true, id: 'BERKAS123' } : { ok: true }) };
+  };
+  try {
+    // Akun tanpa email: jawaban sama, tidak ada email terkirim.
+    const tanpa = await jalankan(rute('lupa-sandi'), { method: 'POST', body: { id: 'baru' } });
+    assert.equal(tanpa.status, 200);
+    assert.equal(kiriman.length, 0);
+
+    const minta = await jalankan(rute('lupa-sandi'), { method: 'POST', body: { id: 'ramli@sekolah.sch.id' }, header: { host: 'simbk.vercel.app' } });
+    assert.equal(minta.status, 200, JSON.stringify(minta.json));
+    assert.equal(tanpa.json.pesan, minta.json.pesan);
+    assert.equal(kiriman.length, 1);
+    assert.equal(kiriman[0].aksi, 'email');
+    assert.equal(kiriman[0].ke, 'ramli@sekolah.sch.id');
+    assert.match(kiriman[0].html, /Buat kata sandi baru/);
+    const token = kiriman[0].teks.match(/#reset=([\w.-]+)/)[1];
+
+    // Token reset tidak bisa dipakai sebagai sesi.
+    assert.equal((await jalankan(rute('sesi'), { cookie: 'simbk_sesi=' + token })).status, 401);
+
+    const lemah = await jalankan(rute('reset-sandi'), { method: 'POST', body: { token, sandi: 'pendek' } });
+    assert.equal(lemah.status, 400);
+    const ok = await jalankan(rute('reset-sandi'), { method: 'POST', body: { token, sandi: 'BaruSekali9' } });
+    assert.equal(ok.status, 200, JSON.stringify(ok.json));
+    assert.equal(kiriman.at(-1).subjek, 'SIMBK — Kata sandi Anda telah diubah');
+    const ulang = await jalankan(rute('reset-sandi'), { method: 'POST', body: { token, sandi: 'LainLagi99' } });
+    assert.equal(ulang.status, 400, 'tautan harus hangus setelah dipakai');
+
+    const masuk = await jalankan(rute('masuk'), { method: 'POST', body: { jalur: 'internal', id: 'ramli', sandi: 'BaruSekali9' } });
+    assert.equal(masuk.status, 200);
+    const cookie = masuk.cookie.split(';')[0];
+
+    const p = await jalankan(rute('profil'), { cookie });
+    assert.equal(p.json.email, 'ramli@sekolah.sch.id');
+    assert.equal(p.json.foto_bisa_diubah, true);
+
+    assert.equal((await jalankan(rute('profil-simpan'), { method: 'POST', cookie, body: { email: 'bukan-email' } })).status, 400);
+    assert.equal((await jalankan(rute('profil-simpan'), { method: 'POST', cookie, body: { email: 'ramli@sekolah.sch.id', no_hp: '0812 3456 7890' } })).status, 200);
+    assert.equal(t._data.users[0].no_hp, '081234567890');
+
+    assert.equal((await jalankan(rute('ganti-sandi'), { method: 'POST', cookie, body: { lama: 'salah', baru: 'Apa12345' } })).status, 400);
+    assert.equal((await jalankan(rute('ganti-sandi'), { method: 'POST', cookie, body: { lama: 'BaruSekali9', baru: 'Apa12345' } })).status, 200);
+
+    const foto = await jalankan(rute('foto-unggah'), { method: 'POST', cookie, body: { base64: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==' } });
+    assert.equal(foto.status, 200, JSON.stringify(foto.json));
+    const unggah = kiriman.find((k) => k.aksi === 'unggah');
+    assert.equal(unggah.folder_id, '1ZGJHpUnFsS_aPoGKUx-UCTLXOIAoe1cH');
+    assert.equal(unggah.subfolder, 'Foto Profil');
+    assert.match(t._data.users[0].foto_url, /thumbnail\?id=BERKAS123/);
+
+    const b = await jalankan(rute('beranda'), { cookie });
+    assert.match(b.json.foto, /BERKAS123/);
+  } finally {
+    globalThis.fetch = fetchAsli;
+    delete process.env.RELAY_URL; delete process.env.RELAY_RAHASIA;
+  }
+});

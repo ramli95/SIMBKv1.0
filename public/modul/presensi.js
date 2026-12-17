@@ -131,7 +131,7 @@ function isiKelas() {
         ${STATUS.map((s) => `<button role="radio" aria-checked="${st === s.s}" aria-label="${s.s}" title="${s.s}" data-siswa="${esc(x.siswa_id)}" data-status="${s.s}" ${d.boleh_isi ? '' : 'disabled'}
           style="${st === s.s ? `background:${s.bg};color:${s.fg};border-color:${s.bg}` : ''}">${s.h}</button>`).join('')}
       </div>
-      ${st && st !== 'Hadir' ? `<input class="ket" data-ket="${esc(x.siswa_id)}" placeholder="Keterangan ${st.toLowerCase()} (opsional)" value="${esc(ketKini(x))}" maxlength="300" ${d.boleh_isi ? '' : 'disabled'}>` : ''}
+      ${st && st !== 'Hadir' ? `<input class="ket-input" data-ket="${esc(x.siswa_id)}" placeholder="Keterangan ${st.toLowerCase()} (opsional)" value="${esc(ketKini(x))}" maxlength="300" ${d.boleh_isi ? '' : 'disabled'}>` : ''}
     </li>`; }).join('')}
   </ol>
   ${d.boleh_isi ? `<div class="bilah-simpan">

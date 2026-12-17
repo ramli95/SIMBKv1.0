@@ -96,6 +96,24 @@ const MENU = {
 MENU.ketua_kelas = [M('Absensi Kelas', 'cek', 'hijau'), M('Absensi per Sesi', 'clock', 'kuning'), ...MENU.siswa];
 MENU.wakil_ketua_kelas = MENU.ketua_kelas;
 
+/* Kelompok menu untuk menu samping (desktop). Menu tanpa kelompok masuk "Lainnya". */
+const GRUP = [
+  { id: 'layanan', n: 'Layanan BK', i: 'book', w: '#2F80ED', menu: ['Jurnal Harian', 'RPL', 'Laporan Layanan', 'Jadwal Konseling', 'Program BK', 'Laporan Tambahan', 'Dokumentasi', 'Chat Siswa', 'Chat BK'] },
+  { id: 'kasus', n: 'Penanganan Kasus', i: 'folder', w: '#E5484D', menu: ['Laporan Masuk', 'Kartu Masalah', 'Catatan Masalah', 'Laporan Kejadian', 'Lapor Kejadian', 'Catatan Siswa', 'Rekap Kasus'] },
+  { id: 'kehadiran', n: 'Kehadiran', i: 'calcek', w: '#27AE60', menu: ['Presensi', 'Absensi Harian', 'Absensi Kelas', 'Absensi per Sesi', 'Rekap Presensi', 'Presensi Binaan', 'Presensi Anak', 'Jadwal Mengajar', 'Cetak Rekap'] },
+  { id: 'asesmen', n: 'Asesmen & Evaluasi', i: 'spark', w: '#E0559A', menu: ['Asesmen & Token', 'Asesmen', 'Profil Asesmen', 'Potensi Saya', 'Potensi Anak', 'Evaluasi', 'Evaluasi BK'] },
+  { id: 'siswa', n: 'Data Siswa & Kelas', i: 'users', w: '#14B8A6', menu: ['Data Siswa', 'Siswa Binaan', 'Siswa Kelas', 'Kelompok Binaan', 'Kelas Diampu', 'Pengurus Kelas', 'Biodata', 'Profil Anak', 'Riwayat Layanan', 'Catatan Umum'] },
+  { id: 'laporan', n: 'Laporan & Pemantauan', i: 'chart', w: '#6C63FF', menu: ['Dasbor Statistik', 'Dasbor Eksekutif', 'Laporan BK', 'Grafik Kinerja BK', 'Persetujuan Program', 'Cetak Laporan'] },
+  { id: 'info', n: 'Informasi', i: 'mega', w: '#F2994A', menu: ['Pengumuman'] },
+  { id: 'atur', n: 'Pengaturan', i: 'gear', w: '#64748B', menu: ['Pengguna', 'Rombel & Penugasan', 'Pengaturan Sekolah', 'Log Aktivitas'] }
+];
+function kelompokkanMenu(menu) {
+  const hasil = GRUP.map((g) => ({ ...g, isi: menu.filter((m) => g.menu.includes(m.n)) })).filter((g) => g.isi.length);
+  const sisa = menu.filter((m) => !GRUP.some((g) => g.menu.includes(m.n)));
+  if (sisa.length) hasil.push({ id: 'lain', n: 'Lainnya', i: 'grid', w: '#64748B', isi: sisa });
+  return hasil;
+}
+
 const NAV = {
   koordinator: ['Layanan', 'grid', 'Pesan', 'chat'], guru_bk: ['Layanan', 'grid', 'Pesan', 'chat'],
   wali_kelas: ['Presensi', 'kal', 'Kelas', 'users'], guru_mapel: ['Presensi', 'kal', 'Kelas', 'users'], guru_wali: ['Presensi', 'kal', 'Binaan', 'users'],
@@ -139,17 +157,52 @@ const tglPanjang = () => new Intl.DateTimeFormat('id-ID', { weekday: 'long', day
 const inisial = (nama) => String(nama || '?').replace(/,.*$/, '').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
 
 /* ══════════ Halaman masuk ══════════ */
-const APP = { sesi: null, sekolah: { nama: 'UPTD SPF SMPN 19 Makassar' }, jalur: 'konselor', beranda: null, infoKe: 0 };
+const APP = { sesi: null, sekolah: { nama: 'UPTD SPF SMPN 19 Makassar' }, jalur: 'guru', layar: 'masuk', beranda: null, foto: '', infoKe: 0, grupBuka: null };
+// Tiga jalur saja. "Guru" mencakup Guru BK/Koordinator, guru (wali kelas, mapel, guru wali),
+// serta Kepala Sekolah & Wakil Kepala Sekolah — peran pastinya dibaca dari akun.
 const JALUR = [
-  { id: 'konselor', n: 'Konselor', w: '#5B4BD6', api: 'internal' },
-  { id: 'guru', n: 'Guru', w: '#0C8794', api: 'internal' },
-  { id: 'manajemen', n: 'Manajemen', w: '#0E7A62', api: 'internal' },
-  { id: 'siswa', n: 'Siswa', w: '#B87814', api: 'siswa' },
-  { id: 'ortu', n: 'Ortu', w: '#A33A5B', api: 'ortu' }
+  { id: 'guru', n: 'Guru', ket: 'Guru BK, guru, kepala & wakil kepala sekolah', w: '#1A5FA3', i: 'book', api: 'internal' },
+  { id: 'siswa', n: 'Siswa', ket: 'Masuk dengan NISN', w: '#B87814', i: 'topi', api: 'siswa' },
+  { id: 'ortu', n: 'Orang Tua', ket: 'Masuk dengan NIK orang tua/wali', w: '#A33A5B', i: 'heart', api: 'ortu' }
+];
+const KEUNGGULAN = [
+  { i: 'book', w: '#2F80ED', j: 'Layanan BK tercatat rapi', k: 'Jurnal harian, RPL, dan laporan layanan sesuai POP BK 2016.' },
+  { i: 'spark', w: '#E0559A', j: 'Asesmen & profil potensi', k: 'Instrumen digital dengan token, hasilnya langsung menjadi profil siswa.' },
+  { i: 'perisai', w: '#14B8A6', j: 'Kerahasiaan terjaga', k: 'Akses bertingkat sesuai peran dan kode etik konseling.' },
+  { i: 'users', w: '#F2994A', j: 'Terhubung satu sekolah', k: 'Guru, siswa, dan orang tua dalam satu aplikasi.' }
 ];
 
-function tampilMasuk(pesan = '') {
-  const j = JALUR.find((x) => x.id === APP.jalur);
+function panelMerek() {
+  return `
+    <header class="kepala">
+      <div class="lapis"></div>
+      <div class="isi merek">
+        <div class="logo-ubin">${ik('topi')}</div>
+        <div class="merek-teks">
+          <h1>SIMBK</h1>
+          <p>Sistem Informasi Manajemen Bimbingan dan Konseling</p>
+          <span class="cip-sekolah">${esc(APP.sekolah.nama)}</span>
+        </div>
+        <div class="ilustrasi" aria-hidden="true">
+          <div class="ilu-kartu">
+            <div class="ilu-baris"><span class="ilu-av" style="background:#FBD206;color:#3D3000">${ik('topi')}</span><span class="ilu-gelembung">Bu, boleh saya konsultasi soal pilihan sekolah lanjutan?</span></div>
+            <div class="ilu-baris kanan"><span class="ilu-gelembung biru">Tentu. Kita lihat dulu hasil asesmen minat dan bakatmu, ya.</span><span class="ilu-av" style="background:#fff;color:#1A5FA3">${ik('book')}</span></div>
+            <div class="ilu-skor">${['#2F80ED', '#E0559A', '#27AE60', '#F2994A'].map((w, i) => `<i style="background:${w};height:${[62, 88, 48, 74][i]}%"></i>`).join('')}</div>
+          </div>
+          <span class="ilu-ubin u1" style="background:#E0559A;box-shadow:0 4px 0 #B03272">${ik('spark')}</span>
+          <span class="ilu-ubin u2" style="background:#27AE60;box-shadow:0 4px 0 #1B8048">${ik('calcek')}</span>
+          <span class="ilu-ubin u3" style="background:#F2994A;box-shadow:0 4px 0 #C46F1F">${ik('chat')}</span>
+        </div>
+        <ul class="keunggulan">
+          ${KEUNGGULAN.map((x) => `<li><span class="ku-ik" style="background:${x.w}">${ik(x.i)}</span><span><b>${x.j}</b><small>${x.k}</small></span></li>`).join('')}
+        </ul>
+      </div>
+    </header>`;
+}
+
+function tampilMasuk(pesan = '', jenis = 'galat') {
+  if (APP.layar === 'lupa') return tampilLupa();
+  const j = JALUR.find((x) => x.id === APP.jalur) || JALUR[0];
   const eks = j.api !== 'internal';
   const label1 = j.api === 'siswa' ? 'NISN' : j.api === 'ortu' ? 'NIK orang tua/wali' : 'Nama pengguna';
   const ph1 = j.api === 'siswa' ? '10 digit NISN' : j.api === 'ortu' ? '16 digit NIK' : 'nama.pengguna';
@@ -157,25 +210,17 @@ function tampilMasuk(pesan = '') {
 
   $('#app').innerHTML = `
   <main class="masuk">
-    <header class="kepala">
-      <div class="lapis"></div>
-      <div class="isi merek">
-        <div class="logo-ubin">${ik('topi')}</div>
-        <div style="display:flex;flex-direction:column;gap:4px;align-items:center">
-          <h1>SIMBK</h1>
-          <p>Sistem Informasi Manajemen Bimbingan dan Konseling</p>
-          <span class="cip-sekolah" style="margin-top:6px">${esc(APP.sekolah.nama)}</span>
-        </div>
-      </div>
-    </header>
+    ${panelMerek()}
     <form class="kartu-masuk" id="formMasuk" novalidate>
       <div><h2>Masuk ke akun Anda</h2><p class="sub">Pilih jalur masuk sesuai peran Anda.</p></div>
       <div class="jalur" role="group" aria-label="Jalur masuk">
-        ${JALUR.map((x) => `<button type="button" data-jalur="${x.id}" aria-pressed="${x.id === j.id}" style="${x.id === j.id ? `background:${x.w};border-color:${x.w}` : ''}"><span class="titik" style="background:${x.w}"></span>${x.n}</button>`).join('')}
+        ${JALUR.map((x) => `<button type="button" data-jalur="${x.id}" aria-pressed="${x.id === j.id}" style="${x.id === j.id ? `background:${x.w};border-color:${x.w}` : ''}">
+          <span class="jalur-ik" style="${x.id === j.id ? '' : `background:${x.w}`}">${ik(x.i)}</span>${x.n}</button>`).join('')}
       </div>
-      ${pesan ? `<div class="pesan-galat" role="alert">${esc(pesan)}</div>` : ''}
+      <p class="ket-jalur">${esc(j.ket)}</p>
+      ${pesan ? `<div class="${jenis === 'ok' ? 'pesan-ok' : 'pesan-galat'}" role="alert">${esc(pesan)}</div>` : ''}
       <label class="isian">${label1}
-        <span class="kotak-isi">${ik(eks ? 'idc' : 'mail')}<input id="m_id" name="id" autocomplete="username" ${eks ? 'inputmode="numeric"' : 'autocapitalize="none"'} placeholder="${ph1}" required></span>
+        <span class="kotak-isi">${ik(eks ? 'idc' : 'orang')}<input id="m_id" name="id" autocomplete="username" ${eks ? 'inputmode="numeric"' : 'autocapitalize="none"'} placeholder="${ph1}" required></span>
       </label>
       <label class="isian">${label2}
         <span class="kotak-isi">${ik(eks ? 'kal' : 'gembok')}
@@ -184,17 +229,19 @@ function tampilMasuk(pesan = '') {
         </span>
       </label>
       <div class="baris-kecil">
-        <label><input type="checkbox" id="m_ingat"> Ingat saya di perangkat ini</label>
+        <label><input type="checkbox" id="m_ingat"> Ingat saya</label>
+        ${eks ? '' : '<button type="button" class="tombol-teks" id="tLupa">Lupa kata sandi?</button>'}
       </div>
       <button class="tombol-utama" type="submit" id="tombolMasuk">Masuk ${ik('kanan')}</button>
     </form>
     <footer class="kaki-masuk">
-      <span>${eks ? 'Belum bisa masuk? Hubungi Guru BK untuk memastikan data Anda terdaftar.' : 'Lupa kata sandi? Hubungi Koordinator BK.'}</span>
+      <span>${eks ? 'Belum bisa masuk? Hubungi Guru BK untuk memastikan data Anda terdaftar.' : 'Akun guru dibuatkan oleh Koordinator BK.'}</span>
       <span>Mengacu POP BK 2016 · Permendikbud 111/2014</span>
     </footer>
   </main>`;
 
   document.querySelectorAll('[data-jalur]').forEach((b) => b.addEventListener('click', () => { APP.jalur = b.dataset.jalur; tampilMasuk(); $('#m_id').focus(); }));
+  $('#tLupa')?.addEventListener('click', () => { APP.layar = 'lupa'; tampilLupa(); });
   $('#lihatSandi')?.addEventListener('click', (e) => {
     const inp = $('#m_sandi'); const lihat = inp.type === 'password';
     inp.type = lihat ? 'text' : 'password'; e.currentTarget.setAttribute('aria-label', lihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
@@ -208,11 +255,77 @@ function tampilMasuk(pesan = '') {
     const tombol = $('#tombolMasuk'); tombol.disabled = true; tombol.innerHTML = '<span class="putar" aria-hidden="true"></span> Memeriksa…';
     try {
       APP.sesi = await panggil('/api/masuk', { jalur: j.api, id: $('#m_id').value.trim(), sandi: $('#m_sandi').value, ingat: $('#m_ingat').checked });
+      APP.beranda = null; APP.foto = '';
       tampilBeranda();
     } catch (err) {
       if (err.message !== 'SESI_HABIS') { const id = $('#m_id').value; tampilMasuk(err.message); $('#m_id').value = id; $('#m_sandi').focus(); }
     }
   });
+}
+
+/* ── Lupa kata sandi (khusus akun guru, lewat email) ── */
+function tampilLupa(pesan = '', jenis = 'galat') {
+  $('#app').innerHTML = `
+  <main class="masuk">
+    ${panelMerek()}
+    <form class="kartu-masuk" id="formLupa" novalidate>
+      <div><h2>Lupa kata sandi</h2><p class="sub">Kami akan mengirim tautan untuk membuat kata sandi baru ke email yang tercatat di akun Anda.</p></div>
+      ${pesan ? `<div class="${jenis === 'ok' ? 'pesan-ok' : 'pesan-galat'}" role="alert">${esc(pesan)}</div>` : ''}
+      <label class="isian">Nama pengguna atau email
+        <span class="kotak-isi">${ik('mail')}<input id="l_id" autocomplete="username" autocapitalize="none" placeholder="nama.pengguna atau nama@email.com" required></span>
+      </label>
+      <button class="tombol-utama" type="submit" id="tombolLupa">Kirim tautan ${ik('kanan')}</button>
+      <button type="button" class="tombol-teks" id="tKembaliMasuk" style="align-self:center">Kembali ke halaman masuk</button>
+    </form>
+    <footer class="kaki-masuk"><span>Akun yang belum mencantumkan email dapat meminta bantuan Koordinator BK.</span></footer>
+  </main>`;
+  $('#tKembaliMasuk').addEventListener('click', () => { APP.layar = 'masuk'; tampilMasuk(); });
+  $('#formLupa').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = $('#l_id').value.trim();
+    if (!id) return tampilLupa('Isi nama pengguna atau email Anda.');
+    const t = $('#tombolLupa'); t.disabled = true; t.innerHTML = '<span class="putar" aria-hidden="true"></span> Mengirim…';
+    try { const r = await panggil('/api/lupa-sandi', { id }); tampilLupa(r.pesan, 'ok'); }
+    catch (err) { tampilLupa(err.message); }
+  });
+}
+
+/* ── Atur ulang kata sandi dari tautan email (#reset=...) ── */
+function tampilReset(token, pesan = '') {
+  $('#app').innerHTML = `
+  <main class="masuk">
+    ${panelMerek()}
+    <form class="kartu-masuk" id="formReset" novalidate>
+      <div><h2>Buat kata sandi baru</h2><p class="sub">Minimal 8 karakter, memuat huruf dan angka.</p></div>
+      ${pesan ? `<div class="pesan-galat" role="alert">${esc(pesan)}</div>` : ''}
+      <label class="isian">Kata sandi baru
+        <span class="kotak-isi">${ik('gembok')}<input id="r_1" type="password" autocomplete="new-password" required></span>
+      </label>
+      <label class="isian">Ulangi kata sandi baru
+        <span class="kotak-isi">${ik('gembok')}<input id="r_2" type="password" autocomplete="new-password" required></span>
+      </label>
+      <button class="tombol-utama" type="submit" id="tombolReset">Simpan kata sandi ${ik('kanan')}</button>
+    </form>
+  </main>`;
+  $('#formReset').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const a = $('#r_1').value, b = $('#r_2').value;
+    if (a !== b) return tampilReset(token, 'Kedua kata sandi tidak sama.');
+    const t = $('#tombolReset'); t.disabled = true; t.innerHTML = '<span class="putar" aria-hidden="true"></span> Menyimpan…';
+    try {
+      const r = await panggil('/api/reset-sandi', { token, sandi: a });
+      history.replaceState(null, '', location.pathname);
+      APP.layar = 'masuk'; APP.jalur = 'guru'; tampilMasuk(r.pesan, 'ok');
+    } catch (err) { tampilReset(token, err.message); }
+  });
+}
+
+/* ── Avatar: foto profil bila ada, selain itu inisial ── */
+function avatar(kelas = 'avatar') {
+  const s = APP.sesi;
+  return APP.foto
+    ? `<span class="${kelas} ada-foto"><img src="${esc(APP.foto)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('ada-foto');this.remove()"><b>${esc(inisial(s.nama))}</b></span>`
+    : `<span class="${kelas}"><b>${esc(inisial(s.nama))}</b></span>`;
 }
 
 /* ══════════ Beranda ══════════ */
@@ -236,34 +349,47 @@ function tampilBeranda() {
   const ke = Math.min(APP.infoKe, info.length - 1);
   const satu = info[ke];
 
+  const grupMenu = kelompokkanMenu(menu);
+  if (APP.grupBuka === null) APP.grupBuka = grupMenu[0]?.id || '';
+  const sematkan = bacaSematkan();
+  if (b?.foto !== undefined && !APP.fotoDiubah) APP.foto = b.foto || '';
+
   $('#app').innerHTML = `
-  <div class="kerangka-desktop">
+  <div class="kerangka-desktop ${sematkan ? 'samping-tetap' : ''}">
   <aside class="samping" aria-label="Menu samping">
-    <div class="samping-merek">
+    <div class="samping-atas">
       <span class="samping-logo">${ik('topi')}</span>
-      <span><b>SIMBK</b><small>${esc(s.sekolah.nama)}</small></span>
+      <span class="samping-merek-tx"><b>SIMBK</b><small>${esc(s.sekolah.nama)}</small></span>
+      <button class="tombol-sematkan" id="tSematkan" aria-pressed="${sematkan}" aria-label="${sematkan ? 'Lepas sematan menu samping (sembunyi otomatis)' : 'Sematkan menu samping'}" title="${sematkan ? 'Sembunyi otomatis' : 'Sematkan menu'}">${ik(sematkan ? 'kiriP' : 'kananP')}</button>
     </div>
-    <button class="kartu-peran" id="tPeranSamping">
-      <span class="bulat" style="background:${warnaPeran}">${ik(IKON_PERAN[role] || 'orang')}</span>
-      <span class="tx"><b>${esc(s.peran?.nama || role)}</b><small>${esc(s.nama)}</small></span>
-      ${s.roles.length > 1 ? ik('tukar') : ''}
+    <button class="kartu-peran" id="tProfilSamping" aria-label="Profil saya">
+      ${avatar('av-kecil')}
+      <span class="tx"><b>${esc(s.nama)}</b><small>${esc(s.peran?.nama || role)}</small></span>
     </button>
     <nav class="samping-nav">
-      <div class="grup">Utama</div>
-      <button class="nav-i" aria-current="page">${ik('rumah')}<span>Beranda</span></button>
-      <button class="nav-i" data-segera="Lapor kejadian">${ik('flag')}<span>Lapor kejadian</span></button>
-      <div class="grup">Menu ${esc(s.peran?.nama || '')}</div>
-      ${menu.map((m) => { const c = C[m.w]; const n = m.lencana ? b?.lencana?.[m.lencana] : 0;
-        return `<button class="nav-i" data-segera="${esc(m.n)}"><span class="mini" style="background:${c[0]}">${ik(m.i)}</span><span>${esc(m.n)}</span>${n ? `<span class="pil">${n}</span>` : ''}</button>`; }).join('')}
+      <button class="nav-i" aria-current="page" title="Beranda">${ik('rumah')}<span class="lbl">Beranda</span></button>
+      <button class="nav-i" data-segera="Lapor Kejadian" title="Lapor kejadian">${ik('flag')}<span class="lbl">Lapor kejadian</span></button>
+      ${grupMenu.map((g) => { const buka = APP.grupBuka === g.id; const n = g.isi.reduce((t, m) => t + (m.lencana ? (b?.lencana?.[m.lencana] || 0) : 0), 0);
+        return `<div class="grup-menu ${buka ? 'buka' : ''}">
+        <button class="kepala-grup" data-grup="${g.id}" aria-expanded="${buka}" title="${esc(g.n)}">
+          <span class="mini" style="background:${g.w}">${ik(g.i)}</span><span class="lbl">${esc(g.n)}</span>
+          ${n ? `<span class="pil">${n}</span>` : ''}<span class="panah">${ik('kananP')}</span>
+        </button>
+        <div class="isi-grup">${g.isi.map((m) => { const c = C[m.w]; const nm = m.lencana ? b?.lencana?.[m.lencana] : 0;
+          return `<button class="nav-i anak" data-segera="${esc(m.n)}"><span class="titik-menu" style="background:${c[0]}"></span><span class="lbl">${esc(m.n)}</span>${nm ? `<span class="pil">${nm}</span>` : ''}</button>`; }).join('')}</div>
+      </div>`; }).join('')}
     </nav>
-    <div class="samping-kaki"><button class="nav-i" id="tKeluarSamping">${ik('keluar')}<span>Keluar</span></button></div>
+    <div class="samping-kaki">
+      ${s.roles.length > 1 ? `<button class="nav-i" id="tPeranSamping" title="Alih peran">${ik('tukar')}<span class="lbl">Alih peran</span></button>` : ''}
+      <button class="nav-i" id="tKeluarSamping" title="Keluar">${ik('keluar')}<span class="lbl">Keluar</span></button>
+    </div>
   </aside>
   <main class="beranda">
     <header class="kepala">
       <div class="lapis"></div>
       <div class="isi">
         <div class="baris-sapa">
-          <div class="avatar" aria-hidden="true">${esc(inisial(s.nama))}</div>
+          <button class="tombol-avatar" id="tAvatar" aria-label="Profil saya">${avatar('avatar')}</button>
           <div class="sapa"><small>${salam()}</small><h1>${esc(s.nama)}</h1></div>
           <button class="tombol-lapor-desk" data-segera="Lapor kejadian">${ik('flag')}Lapor kejadian</button>
           <button class="tombol-kaca" id="tNotif" aria-label="Notifikasi${b?.notif ? `, ${b.notif} belum dibaca` : ''}">${ik('lonceng')}${b?.notif ? `<span class="lencana">${b.notif > 99 ? '99+' : b.notif}</span>` : ''}</button>
@@ -360,9 +486,20 @@ function tampilBeranda() {
   document.querySelectorAll('[data-segera]').forEach((el) => el.addEventListener('click', () => bukaMenu(el.dataset.segera)));
   document.querySelectorAll('[data-info]').forEach((el) => el.addEventListener('click', () => { APP.infoKe = Number(el.dataset.info); tampilBeranda(); }));
   $('#tPeran').addEventListener('click', bukaAlihPeran);
-  $('#tProfil').addEventListener('click', bukaAkun);
-  $('#tPeranSamping').addEventListener('click', bukaAlihPeran);
+  $('#tProfil').addEventListener('click', () => bukaMenu('Profil'));
+  $('#tPeranSamping')?.addEventListener('click', bukaAlihPeran);
   $('#tKeluarSamping').addEventListener('click', keluar);
+  $('#tProfilSamping').addEventListener('click', () => bukaMenu('Profil'));
+  $('#tAvatar').addEventListener('click', () => bukaMenu('Profil'));
+  $('#tSematkan').addEventListener('click', () => { simpanSematkan(!bacaSematkan()); tampilBeranda(); });
+  document.querySelectorAll('[data-grup]').forEach((el) => el.addEventListener('click', () => {
+    // Akordeon: membuka satu kelompok menutup yang lain.
+    APP.grupBuka = APP.grupBuka === el.dataset.grup ? '' : el.dataset.grup;
+    document.querySelectorAll('.grup-menu').forEach((g) => {
+      const ini = g.querySelector('[data-grup]').dataset.grup === APP.grupBuka;
+      g.classList.toggle('buka', ini); g.querySelector('[data-grup]').setAttribute('aria-expanded', String(ini));
+    });
+  }));
   $('#tNotif').addEventListener('click', () => toast('Notifikasi: sedang dipindahkan ke SIMBK versi baru.'));
   $('#formToken')?.addEventListener('submit', (e) => { e.preventDefault(); toast('Asesmen: sedang dipindahkan ke SIMBK versi baru.'); });
 
@@ -373,8 +510,12 @@ function tampilBeranda() {
 // Nama menu → berkas modul di public/modul/. Menu yang belum ada di sini masih menampilkan pesan "sedang dipindahkan".
 const MODUL = {
   'Presensi': 'presensi', 'Rekap Presensi': 'presensi', 'Absensi Harian': 'presensi', 'Absensi Kelas': 'presensi',
-  'Presensi Anak': 'presensi', 'Presensi Binaan': 'presensi'
+  'Presensi Anak': 'presensi', 'Presensi Binaan': 'presensi', 'Profil': 'profil'
 };
+
+/* Preferensi menu samping disimpan per perangkat (aman bila penyimpanan diblokir). */
+function bacaSematkan() { try { return localStorage.getItem('simbk_samping_tetap') === '1'; } catch { return false; } }
+function simpanSematkan(v) { try { localStorage.setItem('simbk_samping_tetap', v ? '1' : '0'); } catch { /* abaikan */ } }
 
 async function bukaMenu(nama) {
   const berkas = MODUL[nama];
@@ -382,7 +523,7 @@ async function bukaMenu(nama) {
   try {
     const m = await import(`/modul/${berkas}.js`);
     window.scrollTo(0, 0);
-    await m.buka({ APP, panggil, ik, esc, toast, $, kembali: () => { tampilBeranda(); window.scrollTo(0, 0); } });
+    await m.buka({ APP, panggil, ik, esc, toast, $, avatar, keluar, bukaAlihPeran, kembali: () => { tampilBeranda(); window.scrollTo(0, 0); } });
   } catch (e) {
     console.error(e);
     toast('Modul gagal dimuat. Periksa koneksi lalu coba lagi.');
@@ -439,31 +580,25 @@ function bukaAlihPeran() {
     if (b.dataset.peran === s.role) return t.remove();
     try {
       APP.sesi = await panggil('/api/ganti-peran', { peran: b.dataset.peran });
-      APP.beranda = null; APP.infoKe = 0; t.remove(); tampilBeranda();
+      APP.beranda = null; APP.infoKe = 0; APP.grupBuka = null; t.remove(); tampilBeranda();
       toast(`Peran aktif: ${APP.sesi.peran.nama}`);
     } catch (e) { if (e.message !== 'SESI_HABIS') toast(e.message); }
   }));
 }
 
-function bukaAkun() {
-  const s = APP.sesi;
-  const t = bukaLembar(`<h2>${esc(s.nama)}</h2>
-    <p style="margin:0 0 6px;font-size:12.5px;color:var(--muted)">${esc(s.peran?.nama)} · ${esc(s.sekolah.nama)}</p>
-    <button class="pilihan bahaya" id="tKeluar"><span class="bulat" style="background:#B4282D">${ik('keluar')}</span><b>Keluar</b></button>`);
-  t.querySelector('#tKeluar').addEventListener('click', () => { t.remove(); keluar(); });
-}
-
 async function keluar() {
   try { await panggil('/api/keluar', {}); } catch { /* tetap keluar */ }
-  APP.sesi = null; APP.beranda = null; tampilMasuk();
+  APP.sesi = null; APP.beranda = null; APP.foto = ''; APP.fotoDiubah = false; APP.grupBuka = null; APP.layar = 'masuk'; tampilMasuk();
 }
 
 /* ══════════ Mulai ══════════ */
 async function mulai() {
+  const reset = location.hash.match(/^#reset=([\w.-]+)$/);
   try {
     const b = await fetch('/api/bootstrap').then((r) => r.json());
     if (b?.sekolah?.nama) APP.sekolah = b.sekolah;
   } catch { /* tampilkan nama bawaan */ }
+  if (reset) return tampilReset(reset[1]);
   try {
     const r = await fetch('/api/sesi', { credentials: 'same-origin' });
     if (r.ok) { APP.sesi = await r.json(); return tampilBeranda(); }
