@@ -1,0 +1,54 @@
+/**
+ * Tiruan klien Supabase di memori — cukup untuk menguji api/ tanpa
+ * menyentuh database sungguhan. Mendukung rantai filter yang dipakai kode.
+ */
+export function buatTiruan(tabel) {
+  const data = JSON.parse(JSON.stringify(tabel));
+  function kueri(nama) {
+    let baris = () => (data[nama] ||= []);
+    const filter = [];
+    let mode = 'select', isi = null, hitung = false, kepala = false, dari = 0, sampai = Infinity, batas = Infinity;
+    const q = {
+      select(_k, o = {}) { if (mode === 'select') { hitung = o.count === 'exact'; kepala = !!o.head; } return q; },
+      eq(k, v) { filter.push((r) => String(r[k] ?? '') === String(v)); return q; },
+      neq(k, v) { filter.push((r) => String(r[k] ?? '') !== String(v)); return q; },
+      gte(k, v) { filter.push((r) => String(r[k] ?? '') >= String(v)); return q; },
+      lte(k, v) { filter.push((r) => String(r[k] ?? '') <= String(v)); return q; },
+      in(k, arr) { filter.push((r) => arr.map(String).includes(String(r[k]))); return q; },
+      ilike(k, v) { const t = String(v).replace(/\\(.)/g, '$1').toLowerCase(); filter.push((r) => String(r[k] ?? '').toLowerCase() === t); return q; },
+      or(teks) {
+        const syarat = teks.split(',').map((s) => { const [k, , ...v] = s.split('.'); return [k, v.join('.')]; });
+        filter.push((r) => syarat.some(([k, v]) => String(r[k] ?? '') === v)); return q;
+      },
+      order() { return q; },
+      limit(n) { batas = n; return q; },
+      range(a, b) { dari = a; sampai = b; return q; },
+      update(v) { mode = 'update'; isi = v; return q; },
+      insert(v) { mode = 'insert'; isi = v; return q; },
+      then(selesai, gagal) {
+        try {
+          if (mode === 'insert') { const arr = Array.isArray(isi) ? isi : [isi]; baris().push(...arr); return Promise.resolve({ data: arr, error: null }).then(selesai, gagal); }
+          let cocok = baris().filter((r) => filter.every((f) => f(r)));
+          if (mode === 'update') { cocok.forEach((r) => Object.assign(r, isi)); return Promise.resolve({ data: cocok, error: null }).then(selesai, gagal); }
+          const n = cocok.length;
+          cocok = cocok.slice(dari, sampai + 1).slice(0, batas);
+          return Promise.resolve({ data: kepala ? null : cocok, count: hitung ? n : null, error: null }).then(selesai, gagal);
+        } catch (e) { return Promise.reject(e).then(selesai, gagal); }
+      }
+    };
+    return q;
+  }
+  return { from: kueri, _data: data };
+}
+
+/** Jalankan handler Vercel dengan req/res tiruan. */
+export async function jalankan(handler, { method = 'GET', body, cookie = '', header = {} } = {}) {
+  const req = { method, body, query: {}, headers: { cookie, ...(method === 'POST' ? { 'x-simbk': '1' } : {}), ...header } };
+  const res = {
+    statusCode: 200, header: {}, isi: '', writableEnded: false,
+    setHeader(k, v) { this.header[k.toLowerCase()] = v; },
+    end(t) { this.isi = t; this.writableEnded = true; }
+  };
+  await handler(req, res);
+  return { status: res.statusCode, json: JSON.parse(res.isi || '{}'), cookie: res.header['set-cookie'] || '' };
+}
