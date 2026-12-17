@@ -237,6 +237,27 @@ function tampilBeranda() {
   const satu = info[ke];
 
   $('#app').innerHTML = `
+  <div class="kerangka-desktop">
+  <aside class="samping" aria-label="Menu samping">
+    <div class="samping-merek">
+      <span class="samping-logo">${ik('topi')}</span>
+      <span><b>SIMBK</b><small>${esc(s.sekolah.nama)}</small></span>
+    </div>
+    <button class="kartu-peran" id="tPeranSamping">
+      <span class="bulat" style="background:${warnaPeran}">${ik(IKON_PERAN[role] || 'orang')}</span>
+      <span class="tx"><b>${esc(s.peran?.nama || role)}</b><small>${esc(s.nama)}</small></span>
+      ${s.roles.length > 1 ? ik('tukar') : ''}
+    </button>
+    <nav class="samping-nav">
+      <div class="grup">Utama</div>
+      <button class="nav-i" aria-current="page">${ik('rumah')}<span>Beranda</span></button>
+      <button class="nav-i" data-segera="Lapor kejadian">${ik('flag')}<span>Lapor kejadian</span></button>
+      <div class="grup">Menu ${esc(s.peran?.nama || '')}</div>
+      ${menu.map((m) => { const c = C[m.w]; const n = m.lencana ? b?.lencana?.[m.lencana] : 0;
+        return `<button class="nav-i" data-segera="${esc(m.n)}"><span class="mini" style="background:${c[0]}">${ik(m.i)}</span><span>${esc(m.n)}</span>${n ? `<span class="pil">${n}</span>` : ''}</button>`; }).join('')}
+    </nav>
+    <div class="samping-kaki"><button class="nav-i" id="tKeluarSamping">${ik('keluar')}<span>Keluar</span></button></div>
+  </aside>
   <main class="beranda">
     <header class="kepala">
       <div class="lapis"></div>
@@ -244,6 +265,7 @@ function tampilBeranda() {
         <div class="baris-sapa">
           <div class="avatar" aria-hidden="true">${esc(inisial(s.nama))}</div>
           <div class="sapa"><small>${salam()}</small><h1>${esc(s.nama)}</h1></div>
+          <button class="tombol-lapor-desk" data-segera="Lapor kejadian">${ik('flag')}Lapor kejadian</button>
           <button class="tombol-kaca" id="tNotif" aria-label="Notifikasi${b?.notif ? `, ${b.notif} belum dibaca` : ''}">${ik('lonceng')}${b?.notif ? `<span class="lencana">${b.notif > 99 ? '99+' : b.notif}</span>` : ''}</button>
         </div>
         <div class="baris-peran">
@@ -258,6 +280,7 @@ function tampilBeranda() {
     <div class="tubuh">
       <label class="cari">${ik('cari')}<span class="sr">Cari</span><input type="search" id="kolomCari" placeholder="${esc(CARI[role] || 'Cari menu atau informasi…')}"></label>
 
+      <div class="kolom-kiri">
       <section class="info" aria-label="Pengumuman">
         <div class="atas">
           <div class="teks">
@@ -274,7 +297,7 @@ function tampilBeranda() {
       </section>
 
       ${b?.token ? `
-      <section style="border-radius:20px;background:#15233B;padding:14px;display:flex;flex-direction:column;gap:10px;color:#fff">
+      <section class="sek-token" style="border-radius:20px;background:#15233B;padding:14px;display:flex;flex-direction:column;gap:10px;color:#fff">
         <div style="display:flex;align-items:center;gap:10px">
           <span style="width:36px;height:36px;border-radius:12px;background:var(--kuning);color:var(--kuning-ink);display:grid;place-items:center">${ik('kunci')}</span>
           <div><div style="font-size:13.5px;font-weight:800">Punya token asesmen?</div><div style="font-size:11.5px;color:#B8C3D6">Masukkan 5 karakter dari Guru BK.</div></div>
@@ -285,10 +308,6 @@ function tampilBeranda() {
           <button style="height:46px;padding:0 16px;border-radius:14px;border:0;background:var(--kuning);color:var(--kuning-ink);font-weight:800">Mulai</button>
         </form>
       </section>` : ''}
-
-      <section aria-label="Statistik">
-        <div class="stat-grid">${b ? b.stat.map(kartuStat).join('') : Array(4).fill('<div class="stat kerangka">.</div>').join('')}</div>
-      </section>
 
       <section class="panel-menu" aria-label="Menu utama">
         <div class="judul-panel">
@@ -310,6 +329,12 @@ function tampilBeranda() {
         </div>
       </section>
 
+      </div>
+      <div class="kolom-kanan">
+      <section class="sek-stat" aria-label="Statistik">
+        <div class="stat-grid">${b ? b.stat.map(kartuStat).join('') : Array(4).fill('<div class="stat kerangka">.</div>').join('')}</div>
+      </section>
+
       <section class="bagian" aria-label="${esc(JUDUL_DAFTAR[role] || 'Agenda saya')}">
         <div class="kepala-bagian"><h2>${esc(JUDUL_DAFTAR[role] || 'Agenda saya')}</h2></div>
         ${!b ? '<div class="kosong">Memuat…</div>' : b.daftar.length ? b.daftar.map((x) => {
@@ -318,6 +343,7 @@ function tampilBeranda() {
             <span class="tx"><b>${esc(x.j)}</b><small>${esc(x.k)}</small></span><span class="tag" style="background:${n[0]};color:${n[2]}">${esc(x.tag)}</span></button>`;
         }).join('') : '<div class="kosong">Tidak ada yang perlu ditindaklanjuti saat ini.</div>'}
       </section>
+      </div>
     </div>
 
     <nav class="nav-bawah" aria-label="Navigasi utama">
@@ -327,7 +353,8 @@ function tampilBeranda() {
       <button data-segera="${nav[2]}">${ik(nav[3])}${nav[2]}</button>
       <button id="tProfil">${ik('orang')}Profil</button>
     </nav>
-  </main>`;
+  </main>
+  </div>`;
 
   pasangSlider(halaman.length);
   document.querySelectorAll('[data-segera]').forEach((el) => el.addEventListener('click', () =>
@@ -335,6 +362,8 @@ function tampilBeranda() {
   document.querySelectorAll('[data-info]').forEach((el) => el.addEventListener('click', () => { APP.infoKe = Number(el.dataset.info); tampilBeranda(); }));
   $('#tPeran').addEventListener('click', bukaAlihPeran);
   $('#tProfil').addEventListener('click', bukaAkun);
+  $('#tPeranSamping').addEventListener('click', bukaAlihPeran);
+  $('#tKeluarSamping').addEventListener('click', keluar);
   $('#tNotif').addEventListener('click', () => toast('Notifikasi: sedang dipindahkan ke SIMBK versi baru.'));
   $('#formToken')?.addEventListener('submit', (e) => { e.preventDefault(); toast('Asesmen: sedang dipindahkan ke SIMBK versi baru.'); });
 
@@ -402,10 +431,12 @@ function bukaAkun() {
   const t = bukaLembar(`<h2>${esc(s.nama)}</h2>
     <p style="margin:0 0 6px;font-size:12.5px;color:var(--muted)">${esc(s.peran?.nama)} · ${esc(s.sekolah.nama)}</p>
     <button class="pilihan bahaya" id="tKeluar"><span class="bulat" style="background:#B4282D">${ik('keluar')}</span><b>Keluar</b></button>`);
-  t.querySelector('#tKeluar').addEventListener('click', async () => {
-    try { await panggil('/api/keluar', {}); } catch { /* tetap keluar */ }
-    APP.sesi = null; APP.beranda = null; t.remove(); tampilMasuk();
-  });
+  t.querySelector('#tKeluar').addEventListener('click', () => { t.remove(); keluar(); });
+}
+
+async function keluar() {
+  try { await panggil('/api/keluar', {}); } catch { /* tetap keluar */ }
+  APP.sesi = null; APP.beranda = null; tampilMasuk();
 }
 
 /* ══════════ Mulai ══════════ */
