@@ -13,8 +13,9 @@ Mengacu POP BK 2016 dan Permendikbud 111/2014.
 
 ```
 public/     Tampilan (HTML/CSS/JS tanpa framework) + PWA (manifest, service worker, ikon)
-api/        Fungsi server Vercel — satu berkas = satu alamat /api/...
-lib/        Kode bersama server: database, sesi, sandi, waktu WITA, peran
+api/        Satu pintu fungsi server Vercel (api/index.js) yang meneruskan /api/... ke lib/rute/
+lib/        Kode server: rute/ (per modul), database, sesi, sandi, waktu WITA, peran
+public/modul/  Modul tampilan yang dimuat saat menu dibuka (mis. presensi.js)
 tests/      Pengujian (node --test) dengan database tiruan
 ```
 
@@ -46,4 +47,6 @@ npm test
 
 - [x] Masuk (Konselor/Guru/Manajemen, Siswa, Orang Tua), sesi, alih peran, keluar
 - [x] Beranda semua peran dengan data langsung dari Supabase
+- [x] Presensi: absensi harian kelas (Koordinator, Wali Kelas, Guru BK, Ketua/Wakil Ketua Kelas), lihat-saja untuk Wakasek/Kepsek, rekap kalender pribadi untuk Siswa & Orang Tua
+- [ ] Presensi per sesi mapel, rekap kelas & cetak F4
 - [ ] Modul lain (jurnal, laporan layanan, kasus, asesmen, presensi, dst.) — dipindahkan bertahap

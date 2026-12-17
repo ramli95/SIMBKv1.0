@@ -357,8 +357,7 @@ function tampilBeranda() {
   </div>`;
 
   pasangSlider(halaman.length);
-  document.querySelectorAll('[data-segera]').forEach((el) => el.addEventListener('click', () =>
-    toast(`${el.dataset.segera}: sedang dipindahkan ke SIMBK versi baru.`)));
+  document.querySelectorAll('[data-segera]').forEach((el) => el.addEventListener('click', () => bukaMenu(el.dataset.segera)));
   document.querySelectorAll('[data-info]').forEach((el) => el.addEventListener('click', () => { APP.infoKe = Number(el.dataset.info); tampilBeranda(); }));
   $('#tPeran').addEventListener('click', bukaAlihPeran);
   $('#tProfil').addEventListener('click', bukaAkun);
@@ -368,6 +367,26 @@ function tampilBeranda() {
   $('#formToken')?.addEventListener('submit', (e) => { e.preventDefault(); toast('Asesmen: sedang dipindahkan ke SIMBK versi baru.'); });
 
   if (!b || b._role !== role) muatBeranda();
+}
+
+/* ══════════ Modul ══════════ */
+// Nama menu → berkas modul di public/modul/. Menu yang belum ada di sini masih menampilkan pesan "sedang dipindahkan".
+const MODUL = {
+  'Presensi': 'presensi', 'Rekap Presensi': 'presensi', 'Absensi Harian': 'presensi', 'Absensi Kelas': 'presensi',
+  'Presensi Anak': 'presensi', 'Presensi Binaan': 'presensi'
+};
+
+async function bukaMenu(nama) {
+  const berkas = MODUL[nama];
+  if (!berkas) return toast(`${nama}: sedang dipindahkan ke SIMBK versi baru.`);
+  try {
+    const m = await import(`/modul/${berkas}.js`);
+    window.scrollTo(0, 0);
+    await m.buka({ APP, panggil, ik, esc, toast, $, kembali: () => { tampilBeranda(); window.scrollTo(0, 0); } });
+  } catch (e) {
+    console.error(e);
+    toast('Modul gagal dimuat. Periksa koneksi lalu coba lagi.');
+  }
 }
 
 function pasangSlider(n) {

@@ -25,10 +25,12 @@ export function buatTiruan(tabel) {
       range(a, b) { dari = a; sampai = b; return q; },
       update(v) { mode = 'update'; isi = v; return q; },
       insert(v) { mode = 'insert'; isi = v; return q; },
+      delete() { mode = 'delete'; return q; },
       then(selesai, gagal) {
         try {
           if (mode === 'insert') { const arr = Array.isArray(isi) ? isi : [isi]; baris().push(...arr); return Promise.resolve({ data: arr, error: null }).then(selesai, gagal); }
           let cocok = baris().filter((r) => filter.every((f) => f(r)));
+          if (mode === 'delete') { const sisa = baris().filter((r) => !filter.every((f) => f(r))); const hapusan = baris().length - sisa.length; data[nama] = sisa; return Promise.resolve({ data: Array(hapusan).fill({}), error: null }).then(selesai, gagal); }
           if (mode === 'update') { cocok.forEach((r) => Object.assign(r, isi)); return Promise.resolve({ data: cocok, error: null }).then(selesai, gagal); }
           const n = cocok.length;
           cocok = cocok.slice(dari, sampai + 1).slice(0, batas);
@@ -38,12 +40,20 @@ export function buatTiruan(tabel) {
     };
     return q;
   }
-  return { from: kueri, _data: data };
+  function rpc(nama, arg) {
+    if (nama !== 'next_id') return Promise.resolve({ data: null, error: { message: 'rpc tidak dikenal' } });
+    const t = (data.id_counters ||= []);
+    let r = t.find((x) => x.prefix === arg.p_prefix);
+    if (!r) { r = { prefix: arg.p_prefix, next_val: 1 }; t.push(r); }
+    const v = Number(r.next_val); r.next_val = v + 1;
+    return Promise.resolve({ data: `${arg.p_prefix}-${String(v).padStart(arg.p_width || 4, '0')}`, error: null });
+  }
+  return { from: kueri, rpc, _data: data };
 }
 
 /** Jalankan handler Vercel dengan req/res tiruan. */
-export async function jalankan(handler, { method = 'GET', body, cookie = '', header = {} } = {}) {
-  const req = { method, body, query: {}, headers: { cookie, ...(method === 'POST' ? { 'x-simbk': '1' } : {}), ...header } };
+export async function jalankan(handler, { method = 'GET', body, cookie = '', header = {}, query = {}, url = '/' } = {}) {
+  const req = { method, body, query, url, headers: { cookie, ...(method === 'POST' ? { 'x-simbk': '1' } : {}), ...header } };
   const res = {
     statusCode: 200, header: {}, isi: '', writableEnded: false,
     setHeader(k, v) { this.header[k.toLowerCase()] = v; },
