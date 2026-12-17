@@ -514,6 +514,8 @@ const MODUL = {
   'Lapor Kejadian': 'kasus', 'Lapor kejadian': 'kasus', 'Laporan Kejadian': 'kasus', 'Laporan Masuk': 'kasus',
   'Kartu Masalah': 'kasus', 'Catatan Masalah': 'kasus', 'Catatan Siswa': 'kasus', 'Rekap Kasus': 'kasus',
   'Jurnal Harian': 'layanan', 'RPL': 'layanan', 'Laporan Layanan': 'layanan',
+  'Data Siswa': 'data', 'Siswa Binaan': 'data', 'Siswa Kelas': 'data', 'Kelompok Binaan': 'data', 'Kelas Diampu': 'data', 'Pengurus Kelas': 'data',
+  'Rombel & Penugasan': 'data', 'Pengguna': 'data', 'Pengaturan Sekolah': 'data',
   'Presensi Anak': 'presensi', 'Presensi Binaan': 'presensi', 'Profil': 'profil'
 };
 

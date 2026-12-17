@@ -533,3 +533,81 @@ test('layanan BK: jurnal (sasaran siswa/kelas, milik sendiri, atas nama), RPL dr
   const cSiswa = await login({ jalur: 'siswa', id: '0123456789', sandi: '15/11/2012' });
   assert.equal((await jalankan(rute('jurnal-daftar'), { cookie: cSiswa })).status, 403);
 });
+
+test('data: siswa sesuai cakupan, ubah & mutasi, pengurus kelas, kelas & penugasan, pengguna, pengaturan', async () => {
+  const d = dataDasar();
+  const salt = 's-6';
+  d.users.push(
+    { user_id: 'USR-9', username: 'wali', nama: 'Wali VIII-2', password_hash: hashSandi('Sandi123', salt), salt, jalur: 'guru', roles: 'wali_kelas', role_utama: 'wali_kelas', status: 'aktif' },
+    { user_id: 'USR-8', username: 'gwali', nama: 'Guru Wali', password_hash: hashSandi('Sandi123', salt), salt, jalur: 'guru', roles: 'guru_wali', role_utama: 'guru_wali', status: 'aktif' }
+  );
+  d.kelas.push({ kelas_id: 'K2', nama_kelas: 'IX-1', tahun_ajaran: '2026/2027', wali_kelas_user_id: 'USR-X' });
+  d.kelas[0].tahun_ajaran = '2026/2027';
+  d.siswa.push({ siswa_id: 'SIS-3', nisn: '0000000003', nama: 'Cici', jk: 'P', tgl_lahir: '2011-01-01', status: 'aktif', kelas_id: 'K2' });
+  d.bimbingan_wali = [{ grup_id: 'GRP-1', nama_grup: 'Kelompok A', guru_wali_user_id: 'USR-8', siswa_ids: 'SIS-2', status: 'aktif' }];
+  d.siswa_ortu.push({ siswa_id: 'SIS-2', nama_ayah: 'Pak Budi', nik_ayah: '7371000000000002' });
+  d.penugasan_mengajar = [];
+  const t = buatTiruan(d); _setKlien(t);
+  const login = async (body) => (await jalankan(rute('masuk'), { method: 'POST', body })).cookie.split(';')[0];
+  const cKoor = await login({ jalur: 'internal', id: 'ramli', sandi: 'Sandi123' });
+  const cWali = await login({ jalur: 'internal', id: 'wali', sandi: 'Sandi123' });
+  const cGw = await login({ jalur: 'internal', id: 'gwali', sandi: 'Sandi123' });
+
+  assert.equal((await jalankan(rute('siswa-daftar'), { cookie: cKoor })).json.siswa.length, 3);
+  assert.deepEqual((await jalankan(rute('siswa-daftar'), { cookie: cWali })).json.siswa.map((s) => s.siswa_id).sort(), ['SIS-1', 'SIS-2']);
+  // Guru wali hanya anggota kelompoknya (bukan sekelas), tanpa NIK ortu.
+  assert.deepEqual((await jalankan(rute('siswa-daftar'), { cookie: cGw })).json.siswa.map((s) => s.siswa_id), ['SIS-2']);
+  const dg = await jalankan(rute('siswa-detail'), { cookie: cGw, query: { id: 'SIS-2' } });
+  assert.equal(dg.status, 200); assert.equal(dg.json.ortu.nik_ayah, undefined); assert.equal(dg.json.periodik, null); assert.deepEqual(dg.json.grup_wali, ['Kelompok A']);
+  assert.equal((await jalankan(rute('siswa-detail'), { cookie: cGw, query: { id: 'SIS-1' } })).status, 403);
+
+  // Wali kelas mengubah siswa kelasnya; tidak boleh memindah ke kelas lain; NISN unik.
+  const ubahBudi = { siswa_id: 'SIS-2', nisn: '0123456780', nama: 'Budi Santoso', jk: 'L', tgl_lahir: '01/01/2012', kelas_id: 'K1', no_hp_ortu: '081234567890' };
+  assert.equal((await jalankan(rute('siswa-simpan'), { method: 'POST', cookie: cWali, body: ubahBudi })).status, 200);
+  assert.equal(t._data.siswa[1].nama, 'Budi Santoso');
+  assert.equal((await jalankan(rute('siswa-simpan'), { method: 'POST', cookie: cWali, body: { ...ubahBudi, kelas_id: 'K2' } })).status, 403);
+  assert.equal((await jalankan(rute('siswa-simpan'), { method: 'POST', cookie: cKoor, body: { ...ubahBudi, nisn: '0000000003' } })).status, 400);
+  assert.equal((await jalankan(rute('siswa-simpan'), { method: 'POST', cookie: cKoor, body: { ...ubahBudi, no_hp_ortu: '12345' } })).status, 400);
+  const baru = await jalankan(rute('siswa-simpan'), { method: 'POST', cookie: cKoor, body: { nisn: '0000000009', nama: 'Dodi', jk: 'L', tgl_lahir: '2012-03-03', kelas_id: 'K2', sekolah_asal: 'SMPN 1' } });
+  assert.equal(baru.status, 200, JSON.stringify(baru.json));
+
+  // Pengurus: ketua lama dilepas otomatis.
+  assert.equal((await jalankan(rute('siswa-pengurus'), { method: 'POST', cookie: cKoor, body: { id: 'SIS-2', jabatan: 'ketua', jadi: true } })).status, 200);
+  assert.equal(t._data.siswa[0].is_ketua_kelas, 'tidak'); assert.equal(t._data.siswa[1].is_ketua_kelas, 'ya');
+  assert.equal((await jalankan(rute('siswa-pengurus'), { method: 'POST', cookie: cWali, body: { id: 'SIS-1', jabatan: 'ketua', jadi: true } })).status, 403);
+  // Mutasi keluar.
+  assert.equal((await jalankan(rute('siswa-mutasi-keluar'), { method: 'POST', cookie: cKoor, body: { id: 'SIS-3', sekolah_tujuan: 'SMPN 5 Gowa' } })).status, 200);
+  assert.equal(t._data.siswa[2].status, 'mutasi_keluar');
+  assert.equal((await jalankan(rute('siswa-daftar'), { cookie: cKoor, query: { status: 'mutasi_keluar' } })).json.siswa.length, 1);
+
+  // Kelas: wali rangkap ditolak; penugasan bentrok ditolak dan peran guru_mapel ditambahkan.
+  assert.equal((await jalankan(rute('kelas-simpan'), { method: 'POST', cookie: cKoor, body: { nama_kelas: 'IX-2', tingkat: 'IX', wali_kelas_user_id: 'USR-9' } })).status, 400);
+  assert.equal((await jalankan(rute('kelas-simpan'), { method: 'POST', cookie: cKoor, body: { nama_kelas: 'viii-2' } })).status, 400);
+  assert.equal((await jalankan(rute('kelas-hapus'), { method: 'POST', cookie: cKoor, body: { id: 'K1' } })).status, 400);
+  assert.equal((await jalankan(rute('kelas-simpan'), { method: 'POST', cookie: cWali, body: { nama_kelas: 'X' } })).status, 403);
+  const p1 = await jalankan(rute('penugasan-simpan'), { method: 'POST', cookie: cKoor, body: { user_id: 'USR-9', kelas_id: 'K1', mapel: 'IPA', hari: 'Senin', jam_ke_mulai: 1, jam_ke_selesai: 2 } });
+  assert.equal(p1.status, 200, JSON.stringify(p1.json));
+  assert.ok(t._data.users.find((u) => u.user_id === 'USR-9').roles.includes('guru_mapel'));
+  assert.equal((await jalankan(rute('penugasan-simpan'), { method: 'POST', cookie: cKoor, body: { user_id: 'USR-8', kelas_id: 'K1', mapel: 'IPS', hari: 'Senin', jam_ke_mulai: 2, jam_ke_selesai: 3 } })).status, 400);
+  assert.equal((await jalankan(rute('penugasan-simpan'), { method: 'POST', cookie: cKoor, body: { user_id: 'USR-9', kelas_id: 'K2', mapel: 'IPA', hari: 'Senin', jam_ke_mulai: 2, jam_ke_selesai: 2 } })).status, 400);
+  assert.equal((await jalankan(rute('grup-wali-simpan'), { method: 'POST', cookie: cKoor, body: { nama_grup: 'B', guru_wali_user_id: 'USR-8', siswa_ids: ['SIS-2'] } })).status, 400);
+
+  // Pengguna: buat (sandi sementara sekali tampil), bentrok username, reset, nonaktif diri sendiri ditolak.
+  const akun = await jalankan(rute('pengguna-simpan'), { method: 'POST', cookie: cKoor, body: { nama: 'Bu Guru', username: 'buguru', roles: ['guru_mapel'], email: 'bu@sekolah.id' } });
+  assert.equal(akun.status, 200, JSON.stringify(akun.json)); assert.match(akun.json.sandi, /^[A-Za-z]{7}\d{3}$/);
+  assert.equal(t._data.users.at(-1).harus_ganti_sandi, 'ya');
+  assert.equal((await jalankan(rute('pengguna-simpan'), { method: 'POST', cookie: cKoor, body: { nama: 'X', username: 'BUGURU', roles: ['guru_mapel'] } })).status, 400);
+  assert.equal((await jalankan(rute('pengguna-simpan'), { method: 'POST', cookie: cKoor, body: { nama: 'X', username: 'xxxx', roles: ['siswa'] } })).status, 400);
+  assert.equal((await jalankan(rute('pengguna-reset'), { method: 'POST', cookie: cKoor, body: { id: akun.json.user_id } })).status, 200);
+  assert.equal((await jalankan(rute('pengguna-status'), { method: 'POST', cookie: cKoor, body: { id: 'USR-1', status: 'nonaktif' } })).status, 400);
+  assert.equal((await jalankan(rute('pengguna-status'), { method: 'POST', cookie: cKoor, body: { id: 'USR-2', status: 'aktif' } })).status, 200);
+  assert.equal((await jalankan(rute('pengguna-daftar'), { cookie: cWali })).status, 403);
+
+  // Pengaturan: validasi & upsert kunci baru.
+  assert.equal((await jalankan(rute('pengaturan-simpan'), { method: 'POST', cookie: cKoor, body: { nilai: { tahun_ajaran_aktif: '2026-2027' } } })).status, 400);
+  const ps = await jalankan(rute('pengaturan-simpan'), { method: 'POST', cookie: cKoor, body: { nilai: { nama_dinas: 'DINAS PENDIDIKAN', semester_aktif: 'Genap' } } });
+  assert.equal(ps.status, 200, JSON.stringify(ps.json));
+  const pb = await jalankan(rute('pengaturan'), { cookie: cKoor });
+  assert.equal(pb.json.kolom.find((k) => k.key === 'nama_dinas').value, 'DINAS PENDIDIKAN');
+  assert.equal(pb.json.kolom.find((k) => k.key === 'semester_aktif').value, 'Genap');
+});
