@@ -578,3 +578,41 @@ button.kartu-kasus:active { transform: scale(.995); }
 .narasi-potensi h4 { margin: 4px 0; font-size: 14px; }
 .kode-token { font-family: ui-monospace, monospace; letter-spacing: .2em; font-size: 18px; }
 .ceklis { color: #1B7F45; font-weight: 800; } .kosong-sel { color: var(--faint); }
+.tab-dua.tab-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tab-dua.tab-4 button { font-size: 12px; padding: 0 2px; }
+
+/* ══════════ Profil kelas, sosiometri, evaluasi ══════════ */
+.sub-judul { margin: 10px 0 4px; font-size: 13px; font-weight: 800; color: var(--ink-2); }
+.ket-nama { font-size: 11.5px; color: var(--muted); margin: -2px 0 4px; padding-left: 2px; }
+.nama-lipat summary { cursor: pointer; font-size: 12px; font-weight: 700; color: var(--biru); display: inline; }
+.nama-lipat p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--ink-2); }
+.nama-lipat.belum summary { color: var(--muted); }
+.sebaran-tipe { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.sebaran-tipe details { border: 1.5px solid var(--garis); border-radius: 12px; padding: 6px 10px; background: var(--surface-2); }
+.sebaran-tipe details[open] { grid-column: 1 / -1; }
+.sebaran-tipe summary { display: flex; justify-content: space-between; align-items: center; cursor: pointer; list-style: none; }
+.sebaran-tipe summary b { letter-spacing: .1em; color: var(--warna); }
+.sebaran-tipe summary span { font-weight: 800; }
+.sebaran-tipe p { margin: 4px 0 0; font-size: 12px; color: var(--ink-2); }
+.butir-teratas { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
+.butir-teratas li span { display: block; line-height: 1.45; }
+.butir-teratas li small { color: var(--muted); font-weight: 700; }
+.butir-teratas li b { font-size: 12px; color: var(--warna); }
+.sosiogram { width: 100%; max-width: 560px; height: auto; display: block; margin: 0 auto; background: var(--surface-2); border-radius: 16px; touch-action: manipulation; }
+.legenda-sosio { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.legenda-sosio i { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 5px; border-top: 2px solid; }
+.legenda-sosio .g-pilih { border-color: #1B5FB8; } .legenda-sosio .g-mutual { border-top-width: 4px; border-color: #1B8048; } .legenda-sosio .g-tolak { border-color: #C0262D; border-top-style: dashed; }
+.info-node { border-left: 4px solid; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); font-size: 13px; line-height: 1.55; }
+.info-node small { color: var(--muted); }
+.baris-kelompok { margin: 0; font-size: 13px; line-height: 1.55; }
+.kisi-angka.lima { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.daftar-sesi-eval { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.daftar-sesi-eval li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); }
+.daftar-sesi-eval .tx { flex: 1; min-width: 0; } .daftar-sesi-eval b { display: block; font-size: 13px; } .daftar-sesi-eval small { color: var(--muted); font-size: 11.5px; }
+.batang-item { display: grid; grid-template-columns: 1fr 70px 34px; gap: 8px; align-items: center; font-size: 12px; padding: 3px 0; line-height: 1.35; }
+.batang-item .rel { height: 9px; border-radius: 6px; background: var(--surface-2); overflow: hidden; display: block; }
+.batang-item i { display: block; height: 100%; border-radius: 6px; }
+.batang-item b { text-align: right; }
+.cip-kategori { display: flex; flex-wrap: wrap; gap: 6px; }
+.cip-kategori span { font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 10px; }
+.kartu-kasus.statis { cursor: default; }

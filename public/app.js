@@ -2,6 +2,7 @@
 
 /* ══════════ Ikon (stroke, satu path) ══════════ */
 const I = {
+  jaring: 'M12 3a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5zM5 16a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5zM19 16a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5zM12 8v4M12 12l-5.3 4.3M12 12l5.3 4.3M7.5 18.5h9',
   topi: 'M22 10 12 5 2 10l10 5 10-5zM6 12v5c3 2 9 2 12 0v-5',
   mail: 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 7l9 6 9-6',
   gembok: 'M6 11h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4',
@@ -68,7 +69,7 @@ const IKON_PERAN = { koordinator: 'perisai', guru_bk: 'book', wali_kelas: 'users
 const M = (n, i, w, extra = {}) => ({ n, i, w, ...extra });
 const MENU_BK = [
   M('Jurnal Harian', 'book', 'biru'), M('RPL', 'clip', 'ungu'), M('Laporan Layanan', 'file', 'teal'), M('Kartu Masalah', 'folder', 'merah'),
-  M('Laporan Masuk', 'inbox', 'oranye', { lencana: 'laporan_masuk' }), M('Asesmen & Token', 'spark', 'pink'), M('Presensi', 'calcek', 'hijau'), M('Jadwal Konseling', 'clock', 'kuning')
+  M('Laporan Masuk', 'inbox', 'oranye', { lencana: 'laporan_masuk' }), M('Asesmen & Token', 'spark', 'pink'), M('Sosiometri', 'jaring', 'magenta'), M('Presensi', 'calcek', 'hijau'), M('Jadwal Konseling', 'clock', 'kuning')
 ];
 const MENU = {
   koordinator: [...MENU_BK, M('Catatan Masalah', 'note', 'langit'), M('Data Siswa', 'users', 'tosca'), M('Rombel & Penugasan', 'school', 'navy'), M('Pengguna', 'userAdd', 'indigo'),
@@ -77,7 +78,7 @@ const MENU = {
   guru_bk: [...MENU_BK, M('Catatan Masalah', 'note', 'langit'), M('Siswa Binaan', 'users', 'tosca'), M('Chat Siswa', 'chat', 'indigo'), M('Evaluasi', 'star', 'magenta'),
     M('Program BK', 'chart', 'zaitun'), M('Pengumuman', 'mega', 'oranye'), M('Dokumentasi', 'camera', 'abu'), M('Laporan Tambahan', 'award', 'coklat')],
   wali_kelas: [M('Absensi Harian', 'cek', 'hijau'), M('Rekap Presensi', 'calcek', 'teal'), M('Siswa Kelas', 'users', 'tosca'), M('Laporan Kejadian', 'flag', 'merah'),
-    M('Catatan Siswa', 'note', 'langit'), M('Kartu Masalah', 'folder', 'oranye'), M('Profil Asesmen', 'spark', 'pink'), M('Pengurus Kelas', 'crown', 'kuning'),
+    M('Catatan Siswa', 'note', 'langit'), M('Kartu Masalah', 'folder', 'oranye'), M('Profil Asesmen', 'spark', 'pink'), M('Sosiometri', 'jaring', 'magenta'), M('Pengurus Kelas', 'crown', 'kuning'),
     M('Pengumuman', 'mega', 'oranye'), M('Evaluasi BK', 'star', 'magenta'), M('Cetak Rekap', 'print', 'abu')],
   guru_mapel: [M('Absensi per Sesi', 'cek', 'hijau'), M('Jadwal Mengajar', 'clock', 'kuning'), M('Rekap Presensi', 'calcek', 'teal'), M('Laporan Kejadian', 'flag', 'merah'),
     M('Kelas Diampu', 'school', 'navy'), M('Catatan Siswa', 'note', 'langit'), M('Profil Asesmen', 'spark', 'pink'), M('Pengumuman', 'mega', 'oranye'), M('Evaluasi BK', 'star', 'magenta')],
@@ -101,7 +102,7 @@ const GRUP = [
   { id: 'layanan', n: 'Layanan BK', i: 'book', w: '#2F80ED', menu: ['Jurnal Harian', 'RPL', 'Laporan Layanan', 'Jadwal Konseling', 'Program BK', 'Laporan Tambahan', 'Dokumentasi', 'Chat Siswa', 'Chat BK'] },
   { id: 'kasus', n: 'Penanganan Kasus', i: 'folder', w: '#E5484D', menu: ['Laporan Masuk', 'Kartu Masalah', 'Catatan Masalah', 'Laporan Kejadian', 'Lapor Kejadian', 'Catatan Siswa', 'Rekap Kasus'] },
   { id: 'kehadiran', n: 'Kehadiran', i: 'calcek', w: '#27AE60', menu: ['Presensi', 'Absensi Harian', 'Absensi Kelas', 'Absensi per Sesi', 'Rekap Presensi', 'Presensi Binaan', 'Presensi Anak', 'Jadwal Mengajar', 'Cetak Rekap'] },
-  { id: 'asesmen', n: 'Asesmen & Evaluasi', i: 'spark', w: '#E0559A', menu: ['Asesmen & Token', 'Asesmen', 'Profil Asesmen', 'Potensi Saya', 'Potensi Anak', 'Evaluasi', 'Evaluasi BK'] },
+  { id: 'asesmen', n: 'Asesmen & Evaluasi', i: 'spark', w: '#E0559A', menu: ['Asesmen & Token', 'Sosiometri', 'Asesmen', 'Profil Asesmen', 'Potensi Saya', 'Potensi Anak', 'Evaluasi', 'Evaluasi BK'] },
   { id: 'siswa', n: 'Data Siswa & Kelas', i: 'users', w: '#14B8A6', menu: ['Data Siswa', 'Siswa Binaan', 'Siswa Kelas', 'Kelompok Binaan', 'Kelas Diampu', 'Pengurus Kelas', 'Biodata', 'Profil Anak', 'Riwayat Layanan', 'Catatan Umum'] },
   { id: 'laporan', n: 'Laporan & Pemantauan', i: 'chart', w: '#6C63FF', menu: ['Dasbor Statistik', 'Dasbor Eksekutif', 'Laporan BK', 'Grafik Kinerja BK', 'Persetujuan Program', 'Cetak Laporan'] },
   { id: 'info', n: 'Informasi', i: 'mega', w: '#F2994A', menu: ['Pengumuman'] },
@@ -501,7 +502,18 @@ function tampilBeranda() {
     });
   }));
   $('#tNotif').addEventListener('click', () => toast('Notifikasi: sedang dipindahkan ke SIMBK versi baru.'));
-  $('#formToken')?.addEventListener('submit', (e) => { e.preventDefault(); toast('Asesmen: sedang dipindahkan ke SIMBK versi baru.'); });
+  $('#formToken')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const inp = e.target.querySelector('input');
+    const kode = inp.value.trim().toUpperCase();
+    if (kode.length !== 5) return toast('Token terdiri dari 5 karakter.');
+    try {
+      const t = await panggil('/api/asesmen-token-cek', { kode });
+      APP.tokenAwal = { kode, jenis: t.jenis, instrumen: t.instrumen };
+      bukaMenu(t.jenis === 'evaluasi' ? 'Evaluasi' : 'Asesmen');
+    } catch (err) { if (err.message !== 'SESI_HABIS') toast(err.message); }
+  });
+  $('#formToken input')?.addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
 
   if (!b || b._role !== role) muatBeranda();
 }
@@ -517,7 +529,8 @@ const MODUL = {
   'Data Siswa': 'data', 'Siswa Binaan': 'data', 'Siswa Kelas': 'data', 'Kelompok Binaan': 'data', 'Kelas Diampu': 'data', 'Pengurus Kelas': 'data',
   'Rombel & Penugasan': 'data', 'Pengguna': 'data', 'Pengaturan Sekolah': 'data',
   'Asesmen': 'asesmen', 'Asesmen & Token': 'asesmen', 'Profil Asesmen': 'asesmen', 'Potensi Saya': 'asesmen', 'Potensi Anak': 'asesmen', 'Potensi': 'asesmen',
-  'Presensi Anak': 'presensi', 'Presensi Binaan': 'presensi', 'Profil': 'profil'
+  'Presensi Anak': 'presensi', 'Presensi Binaan': 'presensi', 'Profil': 'profil',
+  'Sosiometri': 'sosiometri', 'Evaluasi': 'evaluasi', 'Evaluasi BK': 'evaluasi'
 };
 
 /* Preferensi menu samping disimpan per perangkat (aman bila penyimpanan diblokir). */

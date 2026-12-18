@@ -63,6 +63,11 @@ npm test
 - [x] Rekap presensi kelas + cetak F4 (kop, tanda tangan Kepala Sekolah & guru)
 - [x] Kasus: Lapor Kejadian, Laporan Masuk, Kartu Masalah + Kartu Konseling, Catatan Siswa, Rekap Kasus
 - [x] Asesmen A-01–A-06: token 5 karakter per kelas, pengisian siswa, skor (identik dengan versi Apps Script), hasil & kelengkapan, Potensi Saya/Anak
+- [x] Profil Kelas: sebaran hasil tiap instrumen per kelas, nama siswa per kecenderungan, cetak F4 (rekap per siswa: NISN, nama, JK)
+- [x] Sosiometri A-07: siswa mengisi dengan token, pencatatan lembar kertas oleh BK/Wali Kelas, sosiogram sasaran, status sosial, kelompok akrab, saran tindak lanjut, cetak F4
+- [x] Sosiometri Bullying A-08 (rahasia BK): catat pelaku–korban, rekap per siswa, cetak F4
+- [x] Evaluasi layanan (4 instrumen POP BK 2016): siswa dengan token jenis evaluasi, orang tua/guru/kepsek per triwulan, hasil per sesi klasikal, rekap & cetak F4
+- [x] Kotak token di beranda siswa langsung membuka formulir yang sesuai
 - [x] Data: Data Siswa (biodata lengkap, ubah, mutasi, pengurus), Rombel & Penugasan, Kelompok Guru Wali, Pengguna, Pengaturan Sekolah
 - [x] Layanan BK: Jurnal Harian (cetak rekap Lampiran 33, F4 lanskap), RPL (draf/final, cetak), Laporan Layanan (cetak)
 - [ ] Modul lain (jurnal, laporan layanan, kasus, asesmen, presensi, dst.) — dipindahkan bertahap
